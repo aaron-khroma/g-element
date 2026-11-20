@@ -46,11 +46,19 @@ Installing has to happen **during render**, so the device's subtree prerenders w
 
 ## Triggers and breakpoints: `listeners.ts`, `media.ts`
 
-Parts (next PR) respond to trigger strings like `max-md:click md:mouseleave|mouseenter`.
+Parts respond to trigger strings like `max-md:click md:mouseleave|mouseenter`.
 
 - [`attachTrigger`](../../src/react/listeners.ts) adds native listeners with [`addEventListener`](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener), so any DOM event name works. Each entry's breakpoint scope is checked when its event fires, so nothing re-binds on resize. Disabled inputs are skipped.
 - `useTrigger` wraps it in a ref callback that stays the same while the trigger string does. Listeners call the latest handlers through a ref, so a part passing new handler functions every render doesn't re-attach anything.
 - [`media.ts`](../../src/react/media.ts) answers scopes with [`matchMedia`](https://developer.mozilla.org/docs/Web/API/Window/matchMedia), one `MediaQueryList` per query. Breakpoints are Tailwind's defaults, then the page's `--breakpoint-*` variables, then `<GCircuit breakpoints>`.
+
+## Parts: `GSwitch`
+
+A part is a hook that returns props for its input element, plus a component that renders them. [`useGSwitch`](../../src/react/parts/switch.tsx) returns `{ inputProps, state }`. Its ref callback attaches the trigger listeners, connects the element to the wire as an `input`, and on detach releases the switch's driver, so an input removed mid-hover can't hold its wire on.
+
+- **Latch and pulse.** A single trigger event calls `circuit.toggle`. An `off|on` pair calls `drive` and `release` with the switch's own driver, a `Symbol` created once per instance, so two hover switches on one wire are two independent drivers.
+- **ARIA.** `aria-pressed` by default; `aria="switch"` gives `role="switch"` and `aria-checked`. The input also gets `data-g-power` and `data-g-edge`, so CSS can style the control from its own wire.
+- **Elements.** `<GSwitch>` renders a `<button type="button">`, another element with `as`, or its child with `asChild`. A non-native element gets `role="button"` and `tabIndex={0}` in the rendered HTML, and [`press.ts`](../../src/react/parts/press.ts) presses it as a button would: Enter on keydown, Space on keyup, without scrolling the page.
 
 ## Prerendering and hydration
 
