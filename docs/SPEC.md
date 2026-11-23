@@ -12,7 +12,7 @@
 | `powered` attribute sets the starting state                          | ✅, moved    | Declared on the circuit, not on parts: `<GCircuit wires={{ menu: { powered: true } }}>` (or a `GDevice`), so prerendered HTML is correct regardless of render order.                                                                                  |
 | `control` slot                                                       | renamed      | **`input`** / **`inputs`**: the elements a user operates                                                                                                                                                                                              |
 | `content` slot                                                       | renamed      | **`output`**: the elements a part drives                                                                                                                                                                                                              |
-| `key`                                                                | renamed      | **`signal`**: a value carried alongside power (a mode name, URL, index…)                                                                                                                                                                              |
+| `key`                                                                | renamed      | **`signal`**: the _shape_ of the power a wire sends (a mode name, URL, term…). Power and signal travel together, as `key` did with power: a wire carries a signal only while it's powered.                                                            |
 | `target="id"` matched `[q-tag="id"]`                                 | ✅, reframed | **Wires**: a named connection, `wire="mode"`. Every part and element on the same wire is connected.                                                                                                                                                   |
 | `group` (mutual exclusion) + `q-default`                             | ✅, reframed | **`bus`**: only one member wire conducts at a time. **`pullup`** marks the wire that powers on when nothing else drives the bus (a pull-up resistor's job). Both are declared on the circuit: `buses={{ nav: { wires: [...], pullup: 'program' } }}`. |
 | `sustain` (stay on while hovered)                                    | ✅           | **`hold`**                                                                                                                                                                                                                                            |
@@ -73,55 +73,54 @@ A `<g-switch>` on a PHP page and a `<GSwitch>` in React would drive the same kin
 
 ## 3. Vocabulary
 
-| Term            | Meaning                                                                                                                                                                                                                                                                            |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Circuit**     | The store. There's one per app, provided by `<GCircuit>`, which also mounts the overlay.                                                                                                                                                                                           |
-| **Wire**        | A named connection, `wire="mode-panel"`. Carries **power** (boolean) and an optional **signal** (value). Power is a **latch** (set by toggles, set/reset, `circuit.power`) ORed with any active momentary **drivers** (hover triggers, holds, relays).                             |
-| **Device**      | Parts and receivers working together on wires of their own, declared with `<GDevice name="case-study">`. Wires named inside a device are **bundled** into it, so two devices can't collide. Gridiv's gridmaps are devices.                                                         |
-| **Wire path**   | Where the circuit keeps a wire: its name bundled into every device around it (`case-study/gallery`), or just its name outside any device (`theme`). Components write wire names; the circuit's own API takes wire paths.                                                           |
-| **Bus**         | A named set of wires where only one conducts at a time (radio behavior), declared on the circuit.                                                                                                                                                                                  |
-| **Trip**        | Turning a wire off the hard way, like a breaker: its latch clears and every driver is cut until it's released and driven again. `power(wire, false)` and `dismiss` trip. On a bus, a member powering on trips the others.                                                          |
-| **Schematic**   | The wires' starting states and the buses, given to `<GCircuit>` (or `<GDevice>`), which installs it into the circuit.                                                                                                                                                              |
-| **Measurement** | What reading a wire returns: its power, signal, and whether it has ever been powered. The same frozen object comes back until the wire changes.                                                                                                                                    |
-| **Probe**       | A function attached to a wire that runs whenever the wire changes. React hooks and the overlay are probes.                                                                                                                                                                         |
-| **Part**        | A component that reads and/or drives wires: switch, triode, relay…                                                                                                                                                                                                                 |
-| **Input**       | The element a user operates to trigger a part: a button, a block face, a key.                                                                                                                                                                                                      |
-| **Output**      | The element(s) a part powers: a panel, a label, a block.                                                                                                                                                                                                                           |
-| **Trigger**     | The event(s) that fire an input, each one an **impulse** into the circuit (an `off\|on` pair **pulses** the wire for as long as it's held): `trigger="click"`, `"mouseleave\|mouseenter"`, `"max-md:click md:mouseenter"`.                                                         |
-| **Edge**        | Transition phase: `rising` / `falling`. CSS hooks wait for `transitionend`, as `power-down` did. Edges are per wire: a wire settles only when every connected receiver has finished, with a timer fallback.                                                                        |
-| **Receiver**    | The far end of a wire from its drivers: any plain element connected to a wire without being a part, via `useReceiver(wire)` or `<GReceiver asChild>`. It gets `data-g-power`, `data-g-edge`, `data-g-signal`, and `inert` when the config asks. ("Load" is kept for loading data.) |
+| Term            | Meaning                                                                                                                                                                                                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Circuit**     | The store. There's one per app, provided by `<GCircuit>`, which also mounts the overlay.                                                                                                                                                                                                                 |
+| **Wire**        | A named connection, `wire="mode-panel"`. Carries a power signal: **power** (whether it's sending) and an optional **signal** (the shape of what it sends). Power is a **latch** (set by toggles, set/reset, `circuit.power`) ORed with any active momentary **drivers** (hover triggers, holds, relays). |
+| **Device**      | Parts and receivers working together on wires of their own, declared with `<GDevice name="case-study">`. Wires named inside a device are **bundled** into it, so two devices can't collide. Gridiv's gridmaps are devices.                                                                               |
+| **Wire path**   | Where the circuit keeps a wire: its name bundled into every device around it (`case-study/gallery`), or just its name outside any device (`theme`). Components write wire names; the circuit's own API takes wire paths.                                                                                 |
+| **Bus**         | A named set of wires where only one conducts at a time (radio behavior), declared on the circuit.                                                                                                                                                                                                        |
+| **Trip**        | Turning a wire off the hard way, like a breaker: its latch clears and every driver is cut until it's released and driven again. `power(wire, false)` and `dismiss` trip. On a bus, a member powering on trips the others.                                                                                |
+| **Schematic**   | The wires' starting states and the buses, given to `<GCircuit>` (or `<GDevice>`), which installs it into the circuit.                                                                                                                                                                                    |
+| **Measurement** | What reading a wire returns: its power, signal, and whether it has ever been powered. The same frozen object comes back until the wire changes.                                                                                                                                                          |
+| **Probe**       | A function attached to a wire that runs whenever the wire changes. React hooks and the overlay are probes.                                                                                                                                                                                               |
+| **Part**        | A component that reads and/or drives wires: switch, triode, relay…                                                                                                                                                                                                                                       |
+| **Input**       | The element a user operates to trigger a part: a button, a block face, a key.                                                                                                                                                                                                                            |
+| **Output**      | The element(s) a part powers: a panel, a label, a block.                                                                                                                                                                                                                                                 |
+| **Trigger**     | The event(s) that fire an input, each one an **impulse** into the circuit (an `off\|on` pair **pulses** the wire for as long as it's held): `trigger="click"`, `"mouseleave\|mouseenter"`, `"max-md:click md:mouseenter"`.                                                                               |
+| **Edge**        | Transition phase: `rising` / `falling`. CSS hooks wait for `transitionend`, as `power-down` did. Edges are per wire: a wire settles only when every connected receiver has finished, with a timer fallback.                                                                                              |
+| **Receiver**    | The far end of a wire from its drivers: any plain element connected to a wire without being a part, via `useReceiver(wire)` or `<GReceiver asChild>`. It gets `data-g-power`, `data-g-edge`, `data-g-signal`, and `inert` when the config asks. ("Load" is kept for loading data.)                       |
 
 **CSS projection.** Tailwind custom variants `g-on:`, `g-off:`, `g-rising:`, `g-falling:`, and `g-signal-[value]:` read the projected data attributes. Example: `class="opacity-0 g-on:opacity-100 g-falling:opacity-0 transition"`.
 
 ## 4. Starter parts (examples, not a full set)
 
-| Part              | Circuit analogy                  | Behavior                                                                                                                           | Replaces                   |
-| ----------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `GSwitch`         | Toggle switch                    | Its input toggles power on its wire. ARIA: `aria-pressed`, or `role="switch"` / `aria-expanded` by config.                         | `q-flip`                   |
-| `GSet` / `GReset` | Set / reset lines of a flip-flop | One-way: only powers on, or only powers off                                                                                        | `q-flip-on` / `q-flip-off` |
-| `GTriode`         | Triode / gate                    | Passes power from its `input` wire to its `output` wire only while its grid wire is powered                                        | `q-triode`                 |
-| `GRelay`          | Relay                            | Mirrors one wire onto another, optionally inverted (`invert`)                                                                      | `q-mirror`                 |
-| `GRotary`         | Rotary switch                    | Cycles a wire's **signal** through `positions={['day','night','auto']}`. Inputs `prev` / `next`. ARIA radio group with arrow keys. | `q-replace` / `q-swap`     |
-| `GDisplay`        | Display                          | Renders the output matching the wire's current signal, with enter/exit edges                                                       | `q-message`                |
-| `GHold`           | Sample-and-hold                  | Keeps a wire powered while any `hold` element is hovered or focused, with a release delay                                          | `sustain`                  |
+| Part              | Circuit analogy                  | Behavior                                                                                                                                    | Replaces                           |
+| ----------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `GSwitch`         | Toggle switch                    | Its input toggles power on its wire, with its `signal` if it has one. ARIA: `aria-pressed`, or `role="switch"` / `aria-expanded` by config. | `q-flip`                           |
+| `GSet` / `GReset` | Set / reset lines of a flip-flop | One-way: only powers on, or only powers off                                                                                                 | `q-flip-on` / `q-flip-off`         |
+| `GTriode`         | Triode / gate                    | Passes power from its `input` wire to its `output` wire only while its grid wire is powered                                                 | `q-triode`                         |
+| `GRelay`          | Relay                            | Mirrors one wire onto another, optionally inverted (`invert`)                                                                               | `q-mirror`                         |
+| `GRotary`         | Rotary switch                    | Cycles a wire's **signal** through `positions={['day','night','auto']}`. Inputs `prev` / `next`. ARIA radio group with arrow keys.          | `q-replace` / `q-swap`             |
+| `GDemux`          | Demultiplexer                    | Powers the output matching the wire's signal, with enter/exit edges, and sizes itself to fit it                                             | `q-message`, `q-fold`, `q-swapbox` |
+| `GHold`           | Sample-and-hold                  | Keeps a wire powered while any `hold` element is hovered or focused, with a release delay                                                   | `sustain`                          |
 
 ### Example: the home tagline (React, virtual parts)
 
 ```tsx
 <GCircuit>
-	{/* Each verb block drives the "tagline" wire's signal while hovered or focused */}
+	{/* Each verb block powers the "tagline" wire with its signal while hovered or focused */}
 	<Block
 		id="program"
-		gSignal={{
+		gSwitch={{
 			wire: 'tagline',
-			value: 'websites',
+			signal: 'websites',
 			trigger: 'mouseleave|mouseenter focusout|focusin',
 		}}
 	/>
 	…
 	<h2>
-		Let us be your <br /> eyes for{' '}
-		<GDisplay wire="tagline" fallback="style" transition="rise-fade" />
+		Let us be your <br /> eyes for <GDemux wire="tagline" fallback="style" transition="rise-fade" />
 	</h2>
 </GCircuit>
 ```
@@ -145,7 +144,7 @@ A `<g-switch>` on a PHP page and a `<GSwitch>` in React would drive the same kin
   - _edges_ follow the matrix's transition timing.
   - _inputs_ are block faces.
 - **Adds `parent` / `child` linking.** A child's `cell` is relative to its parent's _current_ position, so children follow every movement of the parent. Collision validation runs on resolved positions, and blocks may leave the 4×4×4 bounds only through a powered offset.
-- **The MODE block** is an `MElement` switch with `poweredOffset={[0,-1,0]}`. Its child, the selector (relative cell `[0,0,1]`), is an `MElement` rotary over the `theme` wire. Its arrow faces are the rotary's `prev` / `next` inputs, and its top face is a `GDisplay` of the signal.
+- **The MODE block** is an `MElement` switch with `poweredOffset={[0,-1,0]}`. Its child, the selector (relative cell `[0,0,1]`), is an `MElement` rotary over the `theme` wire. Its arrow faces are the rotary's `prev` / `next` inputs, and its top face is a `GDemux` of the signal.
 
 ## 6. Design decisions
 
