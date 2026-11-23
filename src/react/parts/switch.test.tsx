@@ -115,6 +115,86 @@ describe('GSwitch', () => {
 		});
 	});
 
+	describe('with a signal', () => {
+		/** Two switches with different signals on one wire, like a pair of tabs. */
+		function renderTabs(props: Partial<GSwitchProps> = {}) {
+			const { container } = render(
+				<GCircuit>
+					<Grab />
+					<GSwitch wire="tagline" signal="websites" {...props} />
+					<GSwitch wire="tagline" signal="brands" {...props} />
+				</GCircuit>,
+			);
+			const [websites, brands] = container.querySelectorAll('button');
+			if (!websites || !brands) throw new Error('no buttons');
+			return { websites, brands };
+		}
+
+		it('sends its signal with its power, and turns off when pressed again', () => {
+			const { websites } = renderTabs();
+			fireEvent.click(websites);
+			expect(circuit.measure('tagline')).toMatchObject({ powered: true, signal: 'websites' });
+			fireEvent.click(websites);
+			expect(circuit.measure('tagline').powered).toBe(false);
+		});
+
+		it('takes over a wire sending another signal, and reads pressed only while sending its own', () => {
+			const { websites, brands } = renderTabs();
+			fireEvent.click(websites);
+			fireEvent.click(brands);
+			expect(circuit.measure('tagline')).toMatchObject({ powered: true, signal: 'brands' });
+			expect(websites.getAttribute('aria-pressed')).toBe('false');
+			expect(websites.getAttribute('data-g-power')).toBe('off');
+			expect(websites.getAttribute('data-g-edge')).toBe('off');
+			expect(brands.getAttribute('aria-pressed')).toBe('true');
+			expect(brands.getAttribute('data-g-power')).toBe('on');
+		});
+
+		it('prerenders pressed from the starting signal', () => {
+			const html = renderToString(
+				<GCircuit wires={{ theme: { powered: true, signal: 'night' } }}>
+					<GSwitch wire="theme" signal="day" />
+					<GSwitch wire="theme" signal="night" />
+				</GCircuit>,
+			);
+			expect(html).toContain('<button type="button" aria-pressed="false" data-g-power="off"');
+			expect(html).toContain('<button type="button" aria-pressed="true" data-g-power="on"');
+		});
+
+		it('carries its signal while held, then hands the wire back to its latch', () => {
+			const { input } = renderSwitch(
+				{ trigger: 'mouseleave|mouseenter', signal: 'websites' },
+				{ menu: { powered: true, signal: 'style' } },
+			);
+			fireEvent.mouseEnter(input);
+			expect(circuit.measure('menu').signal).toBe('websites');
+			fireEvent.mouseLeave(input);
+			expect(circuit.measure('menu')).toMatchObject({ powered: true, signal: 'style' });
+		});
+
+		it('gives way to the newest switch held', () => {
+			// Two hover switches on one wire, each with its own signal.
+			const { websites, brands } = renderTabs({ trigger: 'mouseleave|mouseenter' });
+
+			// Hold both, the second one last: the newest held switch's signal is on the wire.
+			fireEvent.mouseEnter(websites);
+			fireEvent.mouseEnter(brands);
+			expect(circuit.measure('tagline').signal).toBe('brands');
+
+			// Letting the newest go hands the wire back to the one still held.
+			fireEvent.mouseLeave(brands);
+			expect(circuit.measure('tagline').signal).toBe('websites');
+
+			// With nothing held, the wire is off. Its signal stays readable while it falls.
+			fireEvent.mouseLeave(websites);
+			expect(circuit.measure('tagline')).toMatchObject({
+				powered: false,
+				edge: 'falling',
+				signal: 'websites',
+			});
+		});
+	});
+
 	describe('as another element', () => {
 		it('is focusable and announced as a button', () => {
 			const { input } = renderSwitch({ as: 'div' });
@@ -152,6 +232,19 @@ describe('GSwitch', () => {
 			);
 			expect(container.innerHTML).toBe(
 				'<button class="chip" aria-pressed="false" data-g-power="off" data-g-edge="off">Menu</button>',
+			);
+		});
+
+		it('leaves a link as it is', () => {
+			const { container } = render(
+				<GCircuit>
+					<GSwitch wire="menu" asChild>
+						<a href="#menu">Menu</a>
+					</GSwitch>
+				</GCircuit>,
+			);
+			expect(container.innerHTML).toBe(
+				'<a href="#menu" aria-pressed="false" data-g-power="off" data-g-edge="off">Menu</a>',
 			);
 		});
 

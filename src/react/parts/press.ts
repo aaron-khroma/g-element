@@ -7,10 +7,11 @@ const NATIVE_TAGS = new Set(['button', 'input', 'select', 'textarea', 'summary']
 
 /**
  * What a non-native element needs to act like a button for assistive technology and the Tab key.
- * Rendered, not set later, so it's in the prerendered HTML.
+ * Rendered, not set later, so it's in the prerendered HTML. A link is native only with an `href`.
  */
-export function pressableProps(tag: string): { role?: 'button'; tabIndex?: 0 } {
-	return NATIVE_TAGS.has(tag) ? {} : { role: 'button', tabIndex: 0 };
+export function pressableProps(tag: string, href?: unknown): { role?: 'button'; tabIndex?: 0 } {
+	const native = NATIVE_TAGS.has(tag) || (tag === 'a' && href != null);
+	return native ? {} : { role: 'button', tabIndex: 0 };
 }
 
 /**

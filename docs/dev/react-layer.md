@@ -52,13 +52,21 @@ Parts respond to trigger strings like `max-md:click md:mouseleave|mouseenter`.
 - `useTrigger` wraps it in a ref callback that stays the same while the trigger string does. Listeners call the latest handlers through a ref, so a part passing new handler functions every render doesn't re-attach anything.
 - [`media.ts`](../../src/react/media.ts) answers scopes with [`matchMedia`](https://developer.mozilla.org/docs/Web/API/Window/matchMedia), one `MediaQueryList` per query. Breakpoints are Tailwind's defaults, then the page's `--breakpoint-*` variables, then `<GCircuit breakpoints>`.
 
-## Parts: `GSwitch`
+## Parts
 
-A part is a hook that returns props for its input element, plus a component that renders them. [`useGSwitch`](../../src/react/parts/switch.tsx) returns `{ inputProps, state }`. Its ref callback attaches the trigger listeners, connects the element to the wire as an `input`, and on detach releases the switch's driver, so an input removed mid-hover can't hold its wire on.
+A part is a hook that returns props for its input element, plus a component that renders them. Each hook returns `{ inputProps, state }` and owns one driver, a `Symbol` created once per instance, so two inputs held on one wire are two independent drivers. The shared pieces are in [`input.tsx`](../../src/react/parts/input.tsx):
 
-- **Latch and pulse.** A single trigger event calls `circuit.toggle`. An `off|on` pair calls `drive` and `release` with the switch's own driver, a `Symbol` created once per instance, so two hover switches on one wire are two independent drivers.
-- **ARIA.** `aria-pressed` by default; `aria="switch"` gives `role="switch"` and `aria-checked`. The input also gets `data-g-power` and `data-g-edge`, so CSS can style the control from its own wire.
-- **Elements.** `<GSwitch>` renders a `<button type="button">`, another element with `as`, or its child with `asChild`. A non-native element gets `role="button"` and `tabIndex={0}` in the rendered HTML, and [`press.ts`](../../src/react/parts/press.ts) presses it as a button would: Enter on keydown, Space on keyup, without scrolling the page.
+- **`useInputRef`** is the input's ref callback. It attaches the trigger listeners, makes a non-native element answer Enter and Space, connects the element to the wire as an `input`, and on detach releases the part's driver, so an input removed mid-hover can't hold its wire on.
+- **`InputElement`** renders a `<button type="button">`, another element with `as`, or its child with `asChild`. A non-native element gets `role="button"` and `tabIndex={0}` in the rendered HTML, and [`press.ts`](../../src/react/parts/press.ts) presses it as a button would: Enter on keydown, Space on keyup, without scrolling the page. A link with an `href` counts as native.
+
+### `GSwitch`
+
+[`useGSwitch`](../../src/react/parts/switch.tsx) works a wire's power, and sends its `signal` with it if it has one.
+
+- **Latch and pulse.** A single trigger event calls `circuit.toggle`. An `off|on` pair calls `drive` and `release` with the switch's driver. Either way, the switch's signal goes with its power.
+- **Signals.** Switches with different signals on one wire act as tabs. Pressing one takes the wire over, since `toggle` with a signal trips only a wire already sending it. Of several held switches, the newest one's signal wins, and letting go hands the wire back to the next. That's the home tagline: hovering a verb sends its word, and leaving shows the fallback.
+- **Its own state.** The input shows the switch's state, not just the wire's. A switch with a signal is pressed only while the wire sends its signal. It reads `data-g-edge="falling"` as its signal goes out, because the signal is held through the falling edge. A switch whose signal is replaced by another goes straight to `off` with no falling edge, because the wire's power never fell. Animating between outputs belongs to the part that shows them.
+- **ARIA.** `aria-pressed` by default; `aria="switch"` gives `role="switch"` and `aria-checked`. Both follow the pressed state, alongside `data-g-power` and `data-g-edge`.
 
 ## Prerendering and hydration
 
