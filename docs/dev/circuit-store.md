@@ -11,7 +11,7 @@ The code is named after the circuit it models. Most of these names come straight
 | Term            | In the code                                      | Meaning                                                                                                 |
 | --------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | **Measurement** | `measure(wire)` → `Measurement`                  | A wire's current power, signal, and `everPowered`, as one frozen object                                 |
-| **Latch**       | `power`, `toggle`, `setSignal`                   | A switch that stays where you put it                                                                    |
+| **Latch**       | `power`, `toggle`                                | A switch that stays where you put it, sending an optional signal                                        |
 | **Driver**      | `drive`, `release`                               | A momentary hand holding a wire on (a hover, a focus), identified by a `symbol`                         |
 | **Trip**        | `trip(wire)`, `power(wire, false)`               | Like a breaker: clears the latch and cuts every driver until it's released and driven again             |
 | **Bus**         | `buses` in a schematic                           | Wires where only one conducts at a time; a **pullup** member powers on when all are off                 |
@@ -24,7 +24,7 @@ The code is named after the circuit it models. Most of these names come straight
 
 ```ts
 const circuit = createCircuit({
-	wires: { theme: { signal: 'auto' } },
+	wires: { theme: { powered: true, signal: 'auto' } },
 	buses: { nav: { wires: ['program', 'design'], pullup: 'program' } },
 });
 
@@ -46,7 +46,8 @@ Inside the store, each wire is a `Wire` record with three **inputs** and one **r
 ```ts
 interface Wire {
 	latch: boolean;
-	latchedSignal: Signal;
+	latchSignal: Signal; // what the latch sends while it's set
+	fallingSignal: Signal; // the signal the wire had when its power last fell
 	readonly drivers: Map<symbol, Driver>; // in assertion order, so the last is the newest
 	reading: Measurement;
 	edge: Edge; // and generation, holds, frame: see Edges below
@@ -57,9 +58,13 @@ interface Wire {
 
 ```
 powered = latch OR (any driver that is engaged and not cut)
-signal  = the newest such driver's signal, else the latched signal
+signal  = while powered: the newest such driver's signal, else the latch's (if the latch is set)
+          while falling: the signal the wire had when its power fell
+          otherwise: null
 edge    = the wire's current edge (see Edges)
 ```
+
+**Power and signal are one power signal.** Power is _whether_ the wire is sending, and the signal is the _shape_ of what it sends, so every write sends both: a latch or a driver, each with an optional signal. A wire carries a signal only while it's powered. The one exception is the falling edge: content animating out still needs to know what it was showing, so the signal stays readable until the edge settles.
 
 So **a wire can be on while its latch is off.** A hovered menu has `latch: false` and one driver. Code that asks "is this wire on?" uses `measure(name).powered`, never `latch`.
 
@@ -115,11 +120,11 @@ function update(name: string, mutate: (wire: Wire) => void): void {
 
 An input changed anywhere else leaves a stale reading, skips the bus, and tells no probe. That includes callbacks that run **later**, such as a timer. They call `update` again when they fire.
 
-## Latching: `power`, `toggle`, `setSignal`, `trip`
+## Latching: `power`, `toggle`, `trip`
 
-- **`power(name, true)`** sets the latch. **`setSignal`** sets the latched signal.
+- **`power(name, true, { signal })`** sets the latch, sending `signal`. Without one, the latch sends none, even if it sent one before.
 - **`trip(name)`** clears the latch and marks every driver `cut`. A cut driver stops counting until it's released and driven again. That's how Escape closes a hover menu while the pointer is still over it. **`power(name, false)`** trips.
-- **`toggle`** trips a powered wire, or latches an unpowered one.
+- **`toggle(name, { signal })`** trips the wire if it's already sending that signal, and otherwise latches it with the signal. So it **takes over** a wire that's on with another signal: switches with different signals on one wire act as tabs, with no group needed. Without a signal, it trips any powered wire and latches an unpowered one.
 
 ## Drivers: `drive` and `release`
 
@@ -233,7 +238,7 @@ Each `Wire` keeps four fields for this:
 | `holds`      | Holds on the current edge not yet let go                                                     |
 | `frame`      | The pending frame callback, until it runs                                                    |
 
-`beginEdge` starts an edge: it bumps `generation`, clears `holds`, cancels the old frame, sets `rising` or `falling`, and asks `env.requestFrame` for a new frame. `settle(name, generation)` runs after the frame and after each `done()`. It changes the edge to `on` or `off` (through `update`, so probes hear about it) only when the generation still matches, the frame has run, and no holds remain.
+`beginEdge` starts an edge: it bumps `generation`, clears `holds`, saves the outgoing signal as `fallingSignal` when power falls, cancels the old frame, sets `rising` or `falling`, and asks `env.requestFrame` for a new frame. `settle(name, generation)` runs after the frame and after each `done()`. It changes the edge to `on` or `off` (through `update`, so probes hear about it) only when the generation still matches, the frame has run, and no holds remain.
 
 **Reversal.** If the power changes mid-edge, a new edge begins at once, in the other direction. CSS transitions reverse from wherever they are, so nothing waits for the first edge. Holds from the earlier edge belong to an older generation, so their `done()` calls are ignored.
 

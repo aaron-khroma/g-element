@@ -5,6 +5,7 @@ export type {
 	CircuitEnv,
 	DriveOptions,
 	Edge,
+	LatchOptions,
 	Measurement,
 	Probe,
 	ReleaseOptions,

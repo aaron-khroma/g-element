@@ -2,6 +2,27 @@ import { createCircuit, type CircuitEnv } from './circuit.js';
 
 const OFF = { powered: false, signal: null, edge: 'off', everPowered: false };
 
+/** Timers from the host; frames run only when the test calls `frame()`. */
+function framedCircuit(schematic = {}) {
+	const frames = new Map<number, () => void>();
+	let nextFrame = 0;
+	const env: CircuitEnv = {
+		setTimeout: (callback, ms) => setTimeout(callback, ms),
+		clearTimeout: (handle) => clearTimeout(handle as number),
+		requestFrame: (callback) => {
+			frames.set(++nextFrame, callback);
+			return nextFrame;
+		},
+		cancelFrame: (handle) => frames.delete(handle as number),
+	};
+	const frame = () => {
+		const due = [...frames.values()];
+		frames.clear();
+		for (const callback of due) callback();
+	};
+	return { circuit: createCircuit(schematic, env), frame, frames };
+}
+
 describe('measuring', () => {
 	it('measures unknown wires as unpowered with no signal', () => {
 		expect(createCircuit().measure('theme')).toEqual(OFF);
@@ -20,15 +41,21 @@ describe('measuring', () => {
 });
 
 describe('latch', () => {
-	it('drives power and signal independently', () => {
+	it('sends a signal with its power', () => {
 		const circuit = createCircuit();
-		circuit.setSignal('theme', 'night');
-		circuit.power('theme', true);
+		circuit.power('theme', true, { signal: 'night' });
 		expect(circuit.measure('theme')).toMatchObject({
 			powered: true,
 			signal: 'night',
 			everPowered: true,
 		});
+	});
+
+	it('sends no signal when latched without one', () => {
+		const circuit = createCircuit();
+		circuit.power('theme', true, { signal: 'night' });
+		circuit.power('theme', true);
+		expect(circuit.measure('theme')).toMatchObject({ powered: true, signal: null });
 	});
 
 	it('toggles between on and off', () => {
@@ -37,6 +64,28 @@ describe('latch', () => {
 		expect(circuit.measure('menu').powered).toBe(true);
 		circuit.toggle('menu');
 		expect(circuit.measure('menu').powered).toBe(false);
+	});
+
+	it('toggles a signal on and off', () => {
+		const circuit = createCircuit();
+		circuit.toggle('tabs', { signal: 'specs' });
+		expect(circuit.measure('tabs')).toMatchObject({ powered: true, signal: 'specs' });
+		circuit.toggle('tabs', { signal: 'specs' });
+		expect(circuit.measure('tabs').powered).toBe(false);
+	});
+
+	it('takes over a wire sending another signal, instead of tripping it', () => {
+		const circuit = createCircuit();
+		circuit.toggle('tabs', { signal: 'specs' });
+		circuit.toggle('tabs', { signal: 'reviews' });
+		expect(circuit.measure('tabs')).toMatchObject({ powered: true, signal: 'reviews' });
+	});
+
+	it('trips a wire whatever its signal when toggled without one', () => {
+		const circuit = createCircuit();
+		circuit.toggle('tabs', { signal: 'specs' });
+		circuit.toggle('tabs');
+		expect(circuit.measure('tabs').powered).toBe(false);
 	});
 
 	it('remembers that a wire has been powered', () => {
@@ -69,11 +118,11 @@ describe('drivers', () => {
 		expect(circuit.measure('menu').powered).toBe(true);
 	});
 
-	it("carries the newest driver's signal, then falls back to the latched signal", () => {
+	it("carries the newest driver's signal, then falls back to the latch's", () => {
 		const circuit = createCircuit();
 		const programs = Symbol('program');
 		const animates = Symbol('animate');
-		circuit.setSignal('tagline', 'style');
+		circuit.power('tagline', true, { signal: 'style' });
 		circuit.drive('tagline', programs, { signal: 'websites' });
 		circuit.drive('tagline', animates, { signal: 'motion' });
 		expect(circuit.measure('tagline').signal).toBe('motion');
@@ -156,10 +205,48 @@ describe('trip', () => {
 	});
 
 	it('also cuts a driver’s signal', () => {
-		const circuit = createCircuit();
+		const { circuit, frame } = framedCircuit();
 		circuit.drive('tagline', Symbol('verb'), { signal: 'websites' });
 		circuit.power('tagline', false);
+		frame();
 		expect(circuit.measure('tagline').signal).toBeNull();
+	});
+});
+
+describe('the signal while off', () => {
+	it('is held through the falling edge, then cleared', () => {
+		const { circuit, frame } = framedCircuit();
+		const verb = Symbol('verb');
+		circuit.drive('tagline', verb, { signal: 'websites' });
+		frame();
+		circuit.release('tagline', verb);
+		expect(circuit.measure('tagline')).toMatchObject({
+			powered: false,
+			edge: 'falling',
+			signal: 'websites',
+		});
+		frame();
+		expect(circuit.measure('tagline')).toMatchObject({ edge: 'off', signal: null });
+	});
+
+	it('is the new signal when the wire powers back on while falling', () => {
+		const { circuit, frame } = framedCircuit();
+		circuit.power('tabs', true, { signal: 'specs' });
+		frame();
+		circuit.power('tabs', false);
+		circuit.power('tabs', true, { signal: 'reviews' });
+		expect(circuit.measure('tabs')).toMatchObject({ edge: 'rising', signal: 'reviews' });
+	});
+
+	it('is never sent by a latch that has been tripped', () => {
+		const { circuit, frame } = framedCircuit();
+		const hover = Symbol('hover');
+		circuit.power('tabs', true, { signal: 'specs' });
+		circuit.power('tabs', false);
+		frame();
+		circuit.release('tabs', hover);
+		circuit.drive('tabs', hover);
+		expect(circuit.measure('tabs')).toMatchObject({ powered: true, signal: null });
 	});
 });
 
@@ -271,7 +358,7 @@ describe('notifications', () => {
 		const circuit = createCircuit();
 		const probe = vi.fn();
 		circuit.probeAll(probe);
-		circuit.setSignal('theme', 'day');
+		circuit.power('theme', true, { signal: 'day' });
 		expect(probe).toHaveBeenCalledExactlyOnceWith('theme');
 	});
 
@@ -330,10 +417,16 @@ describe('notifications', () => {
 describe('schematics', () => {
 	it('sets starting states at creation', () => {
 		const circuit = createCircuit({
-			wires: { menu: { powered: true }, theme: { signal: 'auto' } },
+			wires: { menu: { powered: true }, theme: { powered: true, signal: 'auto' } },
 		});
 		expect(circuit.measure('menu').powered).toBe(true);
 		expect(circuit.measure('theme').signal).toBe('auto');
+	});
+
+	it('rejects a starting signal without power', () => {
+		expect(() => createCircuit({ wires: { theme: { signal: 'auto' } } })).toThrow(
+			'Wire "theme": a starting signal needs powered: true.',
+		);
 	});
 
 	it("doesn't reset a wire that's installed again", () => {
@@ -439,27 +532,6 @@ describe('buses', () => {
 });
 
 describe('edges', () => {
-	/** Timers from the host; frames run only when the test calls `frame()`. */
-	function framedCircuit(schematic = {}) {
-		const frames = new Map<number, () => void>();
-		let nextFrame = 0;
-		const env: CircuitEnv = {
-			setTimeout: (callback, ms) => setTimeout(callback, ms),
-			clearTimeout: (handle) => clearTimeout(handle as number),
-			requestFrame: (callback) => {
-				frames.set(++nextFrame, callback);
-				return nextFrame;
-			},
-			cancelFrame: (handle) => frames.delete(handle as number),
-		};
-		const frame = () => {
-			const due = [...frames.values()];
-			frames.clear();
-			for (const callback of due) callback();
-		};
-		return { circuit: createCircuit(schematic, env), frame, frames };
-	}
-
 	it('rises when powered, then settles on the next frame when nothing holds it', () => {
 		const { circuit, frame } = framedCircuit();
 		circuit.power('menu', true);

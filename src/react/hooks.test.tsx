@@ -72,7 +72,7 @@ describe('reader hooks', () => {
 
 	it('read the starting state from the first render', () => {
 		const { value } = renderReader(() => [usePower('menu'), useSignal('theme')], {
-			wires: { menu: { powered: true }, theme: { signal: 'auto' } },
+			wires: { menu: { powered: true }, theme: { powered: true, signal: 'auto' } },
 		});
 		expect(value()).toEqual([true, 'auto']);
 	});
@@ -90,10 +90,11 @@ describe('reader hooks', () => {
 			renders++;
 			return usePower('menu');
 		});
-		const before = renders;
-		act(() => circuit.setSignal('menu', 'about'));
-		expect(renders).toBe(before);
 		act(() => circuit.power('menu', true));
+		const before = renders;
+		act(() => circuit.power('menu', true, { signal: 'about' }));
+		expect(renders).toBe(before);
+		act(() => circuit.power('menu', false));
 		expect(renders).toBe(before + 1);
 	});
 
