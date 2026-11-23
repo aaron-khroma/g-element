@@ -73,8 +73,8 @@ describe('useReceiver', () => {
 			'data-g-edge': 'falling',
 			'data-g-signal': 'about',
 		});
-		act(() => circuit.setSignal('menu', null));
-		expect(nav.hasAttribute('data-g-signal')).toBe(false);
+		frame();
+		expect(attributes(nav)).toEqual({ 'data-g-power': 'off', 'data-g-edge': 'off' });
 	});
 
 	it('is inert while the wire is off, when asked', () => {

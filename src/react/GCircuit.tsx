@@ -10,7 +10,7 @@ import { BoardContext, type Board } from './context.js';
 import { createMedia, resolveBreakpoints } from './media.js';
 
 export interface GCircuitProps {
-	/** Wires' starting states: `{ menu: { powered: true }, theme: { signal: 'auto' } }`. */
+	/** Wires' starting states: `{ menu: { powered: true }, theme: { powered: true, signal: 'auto' } }`. */
 	readonly wires?: Readonly<Record<string, WireSpec>>;
 	/** Groups of wires where only one conducts at a time. */
 	readonly buses?: Readonly<Record<string, BusSpec>>;

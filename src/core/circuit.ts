@@ -17,7 +17,11 @@ export type Edge = 'off' | 'rising' | 'on' | 'falling';
 export interface Measurement {
 	/** The latch is set, or at least one active driver is engaged and isn't cut. */
 	readonly powered: boolean;
-	/** The newest engaged driver's signal, else the latched signal. */
+	/**
+	 * The shape of the power the wire sends: the newest engaged driver's signal, else the latch's.
+	 * A wire carries a signal only while powered. When power falls, the signal it had stays
+	 * readable through the `falling` edge, so outgoing content can animate out with it.
+	 */
 	readonly signal: Signal;
 	readonly edge: Edge;
 	/** Whether the wire has ever been powered. Content that loads on first use reads this. */
@@ -26,6 +30,7 @@ export interface Measurement {
 
 export interface WireSpec {
 	readonly powered?: boolean;
+	/** The signal the starting latch sends. Needs `powered: true`. */
 	readonly signal?: string;
 }
 
@@ -46,6 +51,11 @@ export interface DriveOptions {
 	readonly signal?: string;
 	/** Only keep an already-powered wire on; never turn it on. */
 	readonly sustainOnly?: boolean;
+}
+
+export interface LatchOptions {
+	/** The signal the latch sends while it's set. */
+	readonly signal?: string;
 }
 
 export interface ReleaseOptions {
@@ -74,14 +84,18 @@ export interface Circuit extends Registry {
 	/** Attach a probe to every wire. It receives the path of the wire that changed. */
 	probeAll(probe: WireProbe): () => void;
 
-	/** Set the latch, or (with `false`) trip the wire: clear the latch and cut every driver. */
-	power(wirePath: string, on: boolean): void;
+	/**
+	 * Set the latch, sending `signal` if one is given, or (with `false`) trip the wire: clear the
+	 * latch and cut every driver.
+	 */
+	power(wirePath: string, on: boolean, options?: LatchOptions): void;
 	/** Clear the latch and cut every driver, like a breaker. A cut driver stays off until it is released and driven again. */
 	trip(wirePath: string): void;
-	/** Trip a powered wire, or latch an unpowered one. */
-	toggle(wirePath: string): void;
-	/** Set the latched signal. */
-	setSignal(wirePath: string, signal: Signal): void;
+	/**
+	 * Trip a powered wire, or latch an unpowered one. With a signal, a wire that's on with another
+	 * signal is latched with this one instead: only a wire already sending it is tripped.
+	 */
+	toggle(wirePath: string, options?: LatchOptions): void;
 
 	/** Assert a momentary driver. Asserting again makes it the newest. */
 	drive(wirePath: string, driver: symbol, options?: DriveOptions): void;
@@ -112,7 +126,10 @@ interface Driver {
 
 interface Wire {
 	latch: boolean;
-	latchedSignal: Signal;
+	/** What the latch sends while it's set. */
+	latchSignal: Signal;
+	/** The signal the wire had when its power last fell, readable while it's `falling`. */
+	fallingSignal: Signal;
 	/** In assertion order, so the last entry is the newest. */
 	readonly drivers: Map<symbol, Driver>;
 	reading: Measurement;
@@ -177,9 +194,10 @@ function resolve(wire: Wire): Measurement {
 		powered = true;
 		if (driver.signal !== undefined) driven = driver.signal;
 	}
+	const sent = driven ?? (wire.latch ? wire.latchSignal : null);
 	const next: Measurement = {
 		powered,
-		signal: driven ?? wire.latchedSignal,
+		signal: powered ? sent : wire.edge === 'falling' ? wire.fallingSignal : null,
 		edge: wire.edge,
 		everPowered: wire.reading.everPowered || powered,
 	};
@@ -208,7 +226,8 @@ export function createCircuit(schematic: Schematic = {}, env: CircuitEnv = defau
 		if (!wire) {
 			wire = {
 				latch: false,
-				latchedSignal: null,
+				latchSignal: null,
+				fallingSignal: null,
 				drivers: new Map(),
 				reading: OFF,
 				edge: 'off',
@@ -240,7 +259,7 @@ export function createCircuit(schematic: Schematic = {}, env: CircuitEnv = defau
 				for (const [wirePath, before] of round) {
 					const wire = wires.get(wirePath);
 					// Judged per operation, so power that flips and flips back starts no edge.
-					if (wire && before.powered !== wire.reading.powered) beginEdge(wirePath, wire);
+					if (wire && before.powered !== wire.reading.powered) beginEdge(wirePath, wire, before);
 					if (sameReading(before, measure(wirePath))) {
 						// Hand back the original object, so identity-based readers see no change.
 						if (wire) wire.reading = before;
@@ -282,8 +301,10 @@ export function createCircuit(schematic: Schematic = {}, env: CircuitEnv = defau
 	 * Start a new edge in the wire's power direction. Receivers get one frame to hold it, and it settles
 	 * once the frame has passed and every hold is let go.
 	 */
-	function beginEdge(wirePath: string, wire: Wire): void {
+	function beginEdge(wirePath: string, wire: Wire, before: Measurement): void {
 		const generation = ++wire.generation;
+		// The signal the wire was sending when its power fell, kept while it falls.
+		wire.fallingSignal = wire.reading.powered ? null : before.signal;
 		wire.holds = 0;
 		env.cancelFrame(wire.frame);
 		wire.frame = undefined;
@@ -335,6 +356,11 @@ export function createCircuit(schematic: Schematic = {}, env: CircuitEnv = defau
 	}
 
 	function validate({ wires: wireSpecs = {}, buses: busSpecs = {} }: Schematic): void {
+		for (const [wirePath, spec] of Object.entries(wireSpecs)) {
+			if (spec.signal !== undefined && !spec.powered) {
+				throw new Error(`Wire "${wirePath}": a starting signal needs powered: true.`);
+			}
+		}
 		const claimed = new Map<string, string>();
 		for (const [busName, bus] of Object.entries(busSpecs)) {
 			const existing = buses.get(busName);
@@ -381,7 +407,7 @@ export function createCircuit(schematic: Schematic = {}, env: CircuitEnv = defau
 					if (references > 0 || wires.has(wirePath)) continue;
 					update(wirePath, (wire) => {
 						wire.latch = spec.powered ?? false;
-						wire.latchedSignal = spec.signal ?? null;
+						wire.latchSignal = spec.signal ?? null;
 					});
 				}
 				for (const [busName, spec] of busEntries) {
@@ -450,21 +476,20 @@ export function createCircuit(schematic: Schematic = {}, env: CircuitEnv = defau
 
 		trip,
 
-		power(wirePath, on) {
+		power(wirePath, on, options = {}) {
 			if (!on) return trip(wirePath);
 			update(wirePath, (wire) => {
 				wire.latch = true;
+				wire.latchSignal = options.signal ?? null;
 			});
 		},
 
-		toggle(wirePath) {
-			circuit.power(wirePath, !measure(wirePath).powered);
-		},
-
-		setSignal(wirePath, signal) {
-			update(wirePath, (wire) => {
-				wire.latchedSignal = signal;
-			});
+		toggle(wirePath, options = {}) {
+			const { powered, signal } = measure(wirePath);
+			// A switch with a signal takes over a wire sending another one; it only trips its own.
+			const sending = powered && (options.signal === undefined || signal === options.signal);
+			if (sending) trip(wirePath);
+			else circuit.power(wirePath, true, options);
 		},
 
 		drive(wirePath, id, options = {}) {
