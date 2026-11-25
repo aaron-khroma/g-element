@@ -10,3 +10,21 @@ export type { SlotProps } from './slot.js';
 export { GSwitch, useGSwitch } from './parts/switch.js';
 export type { GSwitchProps, Switch, SwitchInputProps, SwitchOptions } from './parts/switch.js';
 export type { Pressable } from './parts/press.js';
+export { GPosition, GRotary, useGRotary } from './parts/rotary.js';
+export type {
+	GPositionProps,
+	GRotaryProps,
+	Rotary,
+	RotaryGroupProps,
+	RotaryOptions,
+	RotaryPositionProps,
+	RotaryStepProps,
+} from './parts/rotary.js';
+export { useGSwitchboard } from './parts/switchboard.js';
+export type {
+	Orientation,
+	Switchboard,
+	SwitchboardGroupProps,
+	SwitchboardItemProps,
+	SwitchboardOptions,
+} from './parts/switchboard.js';

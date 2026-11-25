@@ -1,5 +1,15 @@
-import { isValidElement, useCallback, type HTMLAttributes, type ReactNode } from 'react';
+import {
+	isValidElement,
+	useCallback,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	type HTMLAttributes,
+	type ReactNode,
+} from 'react';
+import { parseTrigger } from '../../core/index.js';
 import { useBoard } from '../context.js';
+import { attachTrigger } from '../listeners.js';
 import { Slot } from '../slot.js';
 import { activateWithKeys, pressableProps, type Pressable } from './press.js';
 
@@ -36,6 +46,58 @@ export function useInputRef(
 			};
 		},
 		[listen, circuit, wirePath, label, driver],
+	);
+}
+
+const CLICK = parseTrigger('click');
+
+/**
+ * Ref callbacks for a part with several inputs, one for each of its `keys` (a rotary's positions).
+ * Each works as `useInputRef`'s does, except that a click presses it, calling `press` with its
+ * key, and it's connected under its key as its label. The callbacks stay the same functions while
+ * the keys do, even when the array is new each render, so React doesn't reattach every element.
+ */
+export function useInputRefs(
+	wirePath: string,
+	keys: readonly string[],
+	press: (key: string) => void,
+): ReadonlyMap<string, RefCallback> {
+	const { circuit, media } = useBoard();
+
+	// Listeners call the latest `press`, as triggers call the latest handlers.
+	const latest = useRef(press);
+	useLayoutEffect(() => {
+		latest.current = press;
+	});
+
+	// Compared as one string, since an array written inline is a new object every render.
+	const joined = keys.join('\n');
+
+	return useMemo(
+		() =>
+			new Map(
+				joined.split('\n').map((key): [string, RefCallback] => [
+					key,
+					(input) => {
+						if (input === null) return undefined;
+						const stopListening = attachTrigger(input, CLICK, media, {
+							latch: () => latest.current(key),
+						});
+						const stopKeys = activateWithKeys(input);
+						const disconnect = circuit.connect(wirePath, {
+							kind: 'input',
+							label: key,
+							element: input,
+						});
+						return () => {
+							stopListening();
+							stopKeys();
+							disconnect();
+						};
+					},
+				]),
+			),
+		[joined, circuit, media, wirePath],
 	);
 }
 
