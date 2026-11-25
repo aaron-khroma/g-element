@@ -57,6 +57,7 @@ Parts respond to trigger strings like `max-md:click md:mouseleave|mouseenter`.
 A part is a hook that returns props for its input element, plus a component that renders them. Each hook returns `{ inputProps, state }` and owns one driver, a `Symbol` created once per instance, so two inputs held on one wire are two independent drivers. The shared pieces are in [`input.tsx`](../../src/react/parts/input.tsx):
 
 - **`useInputRef`** is the input's ref callback. It attaches the trigger listeners, makes a non-native element answer Enter and Space, connects the element to the wire as an `input`, and on detach releases the part's driver, so an input removed mid-hover can't hold its wire on.
+- **`useInputRefs`** does the same for a part with one input per key, such as a rotary's positions. A click presses each one. The callbacks are built once for the list of keys, compared as a joined string, because a ref callback that's a new function every render makes React detach and reattach its element each time.
 - **`InputElement`** renders a `<button type="button">`, another element with `as`, or its child with `asChild`. A non-native element gets `role="button"` and `tabIndex={0}` in the rendered HTML, and [`press.ts`](../../src/react/parts/press.ts) presses it as a button would: Enter on keydown, Space on keyup, without scrolling the page. A link with an `href` counts as native.
 
 ### `GSwitch`
@@ -67,6 +68,25 @@ A part is a hook that returns props for its input element, plus a component that
 - **Signals.** Switches with different signals on one wire act as tabs. Pressing one takes the wire over, since `toggle` with a signal trips only a wire already sending it. Of several held switches, the newest one's signal wins, and letting go hands the wire back to the next. That's the home tagline: hovering a verb sends its word, and leaving shows the fallback.
 - **Its own state.** The input shows the switch's state, not just the wire's. A switch with a signal is pressed only while the wire sends its signal. It reads `data-g-edge="falling"` as its signal goes out, because the signal is held through the falling edge. A switch whose signal is replaced by another goes straight to `off` with no falling edge, because the wire's power never fell. Animating between outputs belongs to the part that shows them.
 - **ARIA.** `aria-pressed` by default; `aria="switch"` gives `role="switch"` and `aria-checked`. Both follow the pressed state, alongside `data-g-power` and `data-g-edge`.
+
+### `useGSwitchboard`
+
+[`useGSwitchboard`](../../src/react/parts/switchboard.ts) gives a group of inputs the keyboard focus of a [composite widget](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_general_within): the group is one tab stop, and the arrow keys move focus between its items. It holds no wire. Parts build on it, and it's the base for the toolbar, menu, listbox, and tree patterns in the plan.
+
+- **Roving tabindex.** One item renders `tabIndex={0}` and the rest `-1`, so Tab enters the group at one item and leaves at the next. The tab stop is the item focused last, or `current` when the group's owner decides it (a rotary's position).
+- **Keys.** Home and End go to the first and last item. The arrow keys follow `orientation`: left out, both pairs work, as in a radio group. In right-to-left text, Left moves forward. With `wrap` (the default), moving past either end comes round to the other. A key the group uses is cancelled, so it never scrolls the page, even at a stopping end.
+- **Items come from the DOM.** On a key, the group finds its items with `data-g-item`, in document order, so items can be wrapped in other elements. Items of a group nested inside it are left out, and a key a nested group already used isn't handled again. Disabled items, natively or with `aria-disabled`, are passed over.
+- **`onMove`** reports each keyboard move, so a part can act on focus, as a rotary does.
+
+### `GRotary`
+
+[`useGRotary`](../../src/react/parts/rotary.tsx) works a wire's signal through `positions`, as a rotary selector switch does. It latches the wire on with the chosen position as its signal, so it never turns the wire off.
+
+- **Pressing a position** goes to it. **Previous and next** step through the positions in order, wrapping by default. While the wire is off, or sending a signal that isn't a position, next goes to the first position and previous to the last. A step reads the wire when it's pressed, not the last render, so two quick presses take two steps.
+- **Selection follows focus.** The positions are a switchboard with `current` set to the wire's position, and `onMove` goes to each position the arrow keys land on. That's the [radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/), and the [tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) with automatic activation.
+- **ARIA.** `role="radiogroup"` with `radio`s and `aria-checked` by default; `aria="tablist"` gives `tab`s with `aria-selected`, plus `aria-orientation` when given. Previous and next are plain buttons for you to label, rendered outside the group, since a radio group should hold only radios. Without `wrap`, the one at its end gets `aria-disabled`, which also stops its trigger.
+- **Its positions' state.** Like a switch with a signal, a position reads as on (`data-g-power`) only while the wire is at it, and sees its own falling edge as the wire powers off.
+- **Components.** `<GRotary>` renders the group (a `div`, or its child with `asChild`) and gives its rotary to the `<GPosition signal>`s inside it. Previous and next come from the hook.
 
 ## Prerendering and hydration
 
