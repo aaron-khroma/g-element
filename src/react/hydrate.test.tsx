@@ -3,6 +3,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { GCircuit } from './GCircuit.js';
 import { GDevice } from './GDevice.js';
+import { GDemux, GOutput } from './parts/demux.js';
 import { usePower } from './hooks.js';
 import { GReceiver } from './receiver.js';
 
@@ -14,11 +15,16 @@ describe('hydration', () => {
 	it('matches the prerendered HTML, so React keeps it instead of re-rendering', async () => {
 		const tree = (
 			<GCircuit
-				wires={{ menu: { powered: true } }}
+				wires={{ menu: { powered: true }, tab: { powered: true, signal: 'work' } }}
 				buses={{ nav: { wires: ['program', 'design'], pullup: 'program' } }}
 			>
 				<GReceiver wire="menu" inert />
 				<GReceiver wire="design" inert />
+				<GDemux wire="tagline" as="span" fallback="style" />
+				<GDemux wire="tab">
+					<GOutput signal="about">About</GOutput>
+					<GOutput signal="work">Work</GOutput>
+				</GDemux>
 				<GDevice name="case-study" wires={{ gallery: { powered: true } }}>
 					<Readout wire="gallery" />
 				</GDevice>
