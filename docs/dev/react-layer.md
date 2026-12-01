@@ -101,6 +101,38 @@ A part is a hook that returns props for its input element, plus a component that
 - **Its positions' state.** Like a switch with a signal, a position reads as on (`data-g-power`) only while the wire is at it, and sees its own falling edge as the wire powers off.
 - **Components.** `<GRotary>` renders the group (a `div`, or its child with `asChild`) and gives its rotary to the `<GPosition signal>`s inside it. Previous and next come from the hook.
 
+### `GDemux`
+
+[`GDemux`](../../src/react/parts/demux.tsx) is a demultiplexer: a box that routes its wire's power to the output matching the signal. It covers QElement's `q-message`, `q-fold` and `q-swapbox`. The box is a receiver of the wire, and each output is like a small receiver of its own, with `data-g-power` and `data-g-edge` for CSS.
+
+- **Outputs.** `<GOutput signal="websites">` is powered while the wire is on with that signal, and a `<GOutput>` without one whenever the wire is on, so a single unkeyed output is a fold. Without `GOutput`s, `children` can be a function from the signal to an output's content, and left out, each output is the signal's text. `fallback` is an output powered while the wire is off.
+- **Edges per output.** An output is mounted while it's powered and while it falls after. On a change, the old output falls while the new one rises, at the same moment, so CSS can cross-fade them in one grid cell. The incoming output first spends a frame mounted with its off attributes, with its styles computed, so rising has something to transition from. Each edge settles when the output's own transition ends, through `holdWhileMoving`, and at once when nothing moves. An output that comes back mid-fall rises again from where it is, and one replaced before it rose is dropped.
+- **The wire waits for its outputs.** An output's motion also holds the wire's edge, so when the wire powers off, it stays `falling` (and its signal readable) until the outgoing output has faded. Text outputs keep the signal they were made for, so they never change content as they fade.
+- **Falling outputs are `inert`,** so they can't be focused or clicked and leave the accessibility tree. With `aria-live` on the box, only the incoming output is announced.
+- **Starting states don't animate.** Outputs present when the demux mounts start on, so the prerendered HTML shows them, and hydration matches.
+- **Fitting.** `fit="height" | "width" | "both"` sets `--g-fit-height` and `--g-fit-width` on the box to the largest powered output's layout size, `0px` with none. An incoming output counts from its first frame and an outgoing one doesn't, so the box starts moving to the new size as the swap begins. A `ResizeObserver` re-fits when an output's content changes size. The variables appear after hydration, so CSS should fall back: `height: var(--g-fit-height, auto)`.
+
+The library styles none of this. A cross-fading, height-fitting box needs CSS along these lines:
+
+```css
+.tagline {
+	display: inline-grid;
+	height: var(--g-fit-height, auto);
+	overflow: clip;
+	transition: height 300ms;
+}
+.tagline > * {
+	grid-area: 1 / 1; /* outputs share one cell */
+	opacity: 0;
+	transition: opacity 300ms;
+}
+.tagline > [data-g-power='on'] {
+	opacity: 1;
+}
+```
+
+For width, give the outputs `width: max-content` (or a width of their own), since the box's width is what's animating and an output's height depends on its width.
+
 ## Prerendering and hydration
 
 [Prerendering](https://react.dev/reference/react-dom/server/renderToString) runs components on the server (or at build time) to produce HTML; [hydration](https://react.dev/reference/react-dom/client/hydrateRoot) attaches React to that HTML in the browser. Hydration expects the browser's first render to produce exactly the same HTML. If it doesn't, React throws the HTML away and renders from scratch, which flashes and costs time.

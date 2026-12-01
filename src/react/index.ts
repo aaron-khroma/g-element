@@ -30,3 +30,5 @@ export type {
 } from './parts/switchboard.js';
 export { GHold, useGHold } from './parts/hold.js';
 export type { GHoldProps, Hold, HoldOptions, HoldProps } from './parts/hold.js';
+export { GDemux, GOutput } from './parts/demux.js';
+export type { Fit, GDemuxProps, GOutputProps } from './parts/demux.js';
