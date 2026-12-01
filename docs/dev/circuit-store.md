@@ -263,7 +263,7 @@ It's kept apart from wire probes on purpose. Components connect when they mount,
 
 `createCircuit(schematic, env)` takes the timers and frames it uses. It defaults to the host's `setTimeout`/`clearTimeout` and `requestAnimationFrame`/`cancelAnimationFrame` through `globalThis`, falling back to a 16 ms timer where there are no frames (Node, prerendering), so `core/` never names `window`. Tests pass a fake clock ([Vitest fake timers](https://vitest.dev/guide/mocking/timers)) or their own `env`. The edge tests use an `env` whose frames run only when the test says so.
 
-## How React will use it
+## How React uses it
 
 `useSyncExternalStore(subscribe, getSnapshot)` needs a function that attaches a callback and returns its cleanup, and a snapshot that stays the **same object** until something changes. `probe` and `measure` provide both:
 
@@ -276,7 +276,7 @@ function useWire(circuit: Circuit, wire: string): Measurement {
 }
 ```
 
-React compares snapshots with `Object.is`, which is why identical readings keep their identity.
+React compares snapshots with `Object.is`, which is why identical readings keep their identity. The real hooks in [`hooks.ts`](../../src/react/hooks.ts) each read one value from the measurement; see [the React layer](react-layer.md#reader-hooks-usepower-usesignal-useedge-usewire).
 
 Docs: [useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore), [Object.is](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/is)
 
