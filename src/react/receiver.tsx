@@ -3,7 +3,7 @@ import type { Edge } from '../core/index.js';
 import { useBoard } from './context.js';
 import { useWire, useWirePath } from './hooks.js';
 import { holdWhileMoving } from './settle.js';
-import { Slot } from './slot.js';
+import { Slot, useMergedRef } from './slot.js';
 
 export interface ReceiverOptions {
 	/** Make the element `inert` while the wire is off, so its contents can't be focused or clicked. */
@@ -84,10 +84,22 @@ export interface GReceiverProps extends Omit<ComponentProps<'div'>, 'inert'>, Re
 }
 
 /** A receiver as a component: a `div`, or with `asChild`, its child element. */
-export function GReceiver({ wire, inert, label, asChild, ...props }: GReceiverProps): ReactNode {
+export function GReceiver({
+	wire,
+	inert,
+	label,
+	asChild,
+	ref,
+	...props
+}: GReceiverProps): ReactNode {
 	const receiver = useReceiver(wire, {
 		...(inert !== undefined && { inert }),
 		...(label !== undefined && { label }),
 	});
-	return asChild ? <Slot {...props} {...receiver} /> : <div {...props} {...receiver} />;
+	const merged = useMergedRef(ref, receiver.ref);
+	return asChild ? (
+		<Slot {...props} {...receiver} ref={merged} />
+	) : (
+		<div {...props} {...receiver} ref={merged} />
+	);
 }

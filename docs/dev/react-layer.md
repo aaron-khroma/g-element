@@ -44,6 +44,8 @@ Installing has to happen **during render**, so the device's subtree prerenders w
 
 `Slot` clones its single child with merged props: the child's own props win, except that event handlers both run, class names join, styles merge, and both refs get the element. The merged ref is memoized, because a new ref callback on every render makes React detach and reattach it, which would disconnect and reconnect the receiver each time.
 
+**Nesting parts.** Two parts can share one element by nesting with `asChild`: `<GReceiver wire="menu" asChild><GHold wire="menu" asChild><nav>…`. The outer `Slot` hands its ref to the inner part as a `ref` prop, and each part component merges that with its own ref through `useMergedRef`. Without it, the inner part's ref would replace the outer one, and the outer part would never be connected to its wire, though its attributes would still render.
+
 ## Triggers and breakpoints: `listeners.ts`, `media.ts`
 
 Parts respond to trigger strings like `max-md:click md:mouseleave|mouseenter`.
@@ -65,9 +67,20 @@ A part is a hook that returns props for its input element, plus a component that
 [`useGSwitch`](../../src/react/parts/switch.tsx) works a wire's power, and sends its `signal` with it if it has one.
 
 - **Latch and pulse.** A single trigger event calls `circuit.toggle`. An `off|on` pair calls `drive` and `release` with the switch's driver. Either way, the switch's signal goes with its power.
+- **Release delay.** `releaseDelay` keeps a held switch's wire on that many milliseconds after it's let go, and holding it again in that time cancels the release. It's what lets the pointer cross from a hover switch to a `GHold` panel.
 - **Signals.** Switches with different signals on one wire act as tabs. Pressing one takes the wire over, since `toggle` with a signal trips only a wire already sending it. Of several held switches, the newest one's signal wins, and letting go hands the wire back to the next. That's the home tagline: hovering a verb sends its word, and leaving shows the fallback.
 - **Its own state.** The input shows the switch's state, not just the wire's. A switch with a signal is pressed only while the wire sends its signal. It reads `data-g-edge="falling"` as its signal goes out, because the signal is held through the falling edge. A switch whose signal is replaced by another goes straight to `off` with no falling edge, because the wire's power never fell. Animating between outputs belongs to the part that shows them.
 - **ARIA.** `aria-pressed` by default; `aria="switch"` gives `role="switch"` and `aria-checked`. Both follow the pressed state, alongside `data-g-power` and `data-g-edge`.
+
+### `GHold`
+
+[`useGHold`](../../src/react/parts/hold.tsx) keeps a wire on while its element is hovered or has focus inside it: QElement's `sustain`, as in a menu panel that stays open after the pointer leaves its button.
+
+- **It sustains, never starts.** Its driver is `sustainOnly`, so it engages only if the wire was already on when the pointer or focus arrived. Hovering a closed menu's panel area doesn't open it.
+- **Crossing the gap.** A hover switch with `releaseDelay` stays on while the pointer travels to the panel, and the hold engages on arrival. Leaving the panel lets go after the hold's own `releaseDelay` (300 ms by default), and coming back in time cancels it.
+- **Hover and focus are tracked apart,** so a keyboard user's focus inside the panel keeps it held wherever the pointer goes. Focus moving between two elements inside counts as staying, by checking `relatedTarget`; that matters with no delay, where a release is immediate and the hold couldn't turn the wire back on.
+- **A trip cuts it.** Escape or `circuit.trip` turns the wire off even while hovered, and it stays off until the hold is let go and engaged again on a powered wire.
+- **Removed, it lets go at once,** as an input does.
 
 ### `useGSwitchboard`
 

@@ -28,3 +28,5 @@ export type {
 	SwitchboardItemProps,
 	SwitchboardOptions,
 } from './parts/switchboard.js';
+export { GHold, useGHold } from './parts/hold.js';
+export type { GHoldProps, Hold, HoldOptions, HoldProps } from './parts/hold.js';

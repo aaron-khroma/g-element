@@ -1,9 +1,9 @@
-import { createContext, use, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { createContext, use, useState, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import type { Edge, Measurement } from '../../core/index.js';
 import { useBoard } from '../context.js';
 import { useWire, useWirePath } from '../hooks.js';
 import { useTrigger } from '../listeners.js';
-import { Slot } from '../slot.js';
+import { Slot, useMergedRef } from '../slot.js';
 import { InputElement, useInputRef, useInputRefs } from './input.js';
 import type { Pressable } from './press.js';
 import {
@@ -211,14 +211,24 @@ export interface GPositionProps extends Omit<
 	readonly as?: Pressable;
 	/** Give the position's props to the single child element, instead of rendering one. */
 	readonly asChild?: boolean;
+	readonly ref?: Ref<Element>;
 }
 
 /** One position of the `<GRotary>` around it. */
-export function GPosition({ signal, as, asChild, children, ...props }: GPositionProps): ReactNode {
+export function GPosition({
+	signal,
+	as,
+	asChild,
+	children,
+	ref,
+	...props
+}: GPositionProps): ReactNode {
 	const rotary = use(RotaryContext);
 	if (!rotary) throw new Error('<GPosition> needs a <GRotary> around it.');
+	const positionProps = rotary.positionProps(signal);
+	const merged = useMergedRef(ref, positionProps.ref);
 	return (
-		<InputElement as={as} asChild={asChild} {...props} {...rotary.positionProps(signal)}>
+		<InputElement as={as} asChild={asChild} {...props} {...positionProps} ref={merged}>
 			{children}
 		</InputElement>
 	);

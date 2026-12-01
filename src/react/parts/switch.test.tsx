@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import type { Circuit, WireSpec } from '../../core/index.js';
 import { GCircuit } from '../GCircuit.js';
 import { useCircuit } from '../hooks.js';
+import { GReceiver } from '../receiver.js';
 import { GSwitch, type GSwitchProps } from './switch.js';
 
 let circuit: Circuit;
@@ -105,6 +106,29 @@ describe('GSwitch', () => {
 			expect(circuit.measure('menu').powered).toBe(true);
 			fireEvent.mouseLeave(second);
 			expect(circuit.measure('menu').powered).toBe(false);
+		});
+
+		it('keeps its wire on for its release delay, unless held again in time', () => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+			try {
+				const { input } = renderSwitch({ ...hover, releaseDelay: 100 });
+				fireEvent.mouseEnter(input);
+				fireEvent.mouseLeave(input);
+				act(() => vi.advanceTimersByTime(99));
+				expect(circuit.measure('menu').powered).toBe(true);
+				act(() => vi.advanceTimersByTime(1));
+				expect(circuit.measure('menu').powered).toBe(false);
+
+				// Holding it again within the delay cancels the release.
+				fireEvent.mouseEnter(input);
+				fireEvent.mouseLeave(input);
+				act(() => vi.advanceTimersByTime(50));
+				fireEvent.mouseEnter(input);
+				act(() => vi.advanceTimersByTime(1000));
+				expect(circuit.measure('menu').powered).toBe(true);
+			} finally {
+				vi.useRealTimers();
+			}
 		});
 
 		it('lets go when its element is removed mid-hold', () => {
@@ -222,6 +246,44 @@ describe('GSwitch', () => {
 	});
 
 	describe('with asChild', () => {
+		it('shares its element with a part inside it', () => {
+			const { container } = render(
+				<GCircuit>
+					<Grab />
+					<GSwitch wire="menu" asChild>
+						<GReceiver wire="header" asChild>
+							<button type="button">Menu</button>
+						</GReceiver>
+					</GSwitch>
+				</GCircuit>,
+			);
+			const input = container.firstElementChild;
+			expect(circuit.connections('header')).toEqual([
+				{ kind: 'receiver', label: 'button', element: input },
+			]);
+			expect(circuit.connections('menu')).toEqual([
+				{ kind: 'input', label: 'button', element: input },
+			]);
+		});
+
+		it('shares its element with a part around it', () => {
+			const { container } = render(
+				<GCircuit>
+					<Grab />
+					<GReceiver wire="header" asChild>
+						<GSwitch wire="menu">Menu</GSwitch>
+					</GReceiver>
+				</GCircuit>,
+			);
+			const input = container.firstElementChild;
+			expect(circuit.connections('header')).toEqual([
+				{ kind: 'receiver', label: 'button', element: input },
+			]);
+			expect(circuit.connections('menu')).toEqual([
+				{ kind: 'input', label: 'button', element: input },
+			]);
+		});
+
 		it('gives its props to a native child as is', () => {
 			const { container } = render(
 				<GCircuit>
