@@ -1,8 +1,9 @@
-import { useState, type HTMLAttributes, type ReactNode } from 'react';
+import { useState, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import type { Edge, Measurement } from '../../core/index.js';
 import { useBoard } from '../context.js';
 import { useWire, useWirePath } from '../hooks.js';
 import { useTrigger } from '../listeners.js';
+import { useMergedRef } from '../slot.js';
 import { InputElement, useInputRef } from './input.js';
 import type { Pressable } from './press.js';
 
@@ -18,6 +19,12 @@ export interface SwitchOptions {
 	 * its signal.
 	 */
 	readonly signal?: string;
+	/**
+	 * How long a held switch keeps its wire on after it's let go, in milliseconds. Holding it again
+	 * in that time cancels the release. With a `GHold`, this lets the pointer cross from a hover
+	 * switch to its panel. Defaults to 0.
+	 */
+	readonly releaseDelay?: number;
 	/** How assistive technology hears the state: a pressed button (default) or an on/off switch. */
 	readonly aria?: 'pressed' | 'switch';
 	/** A name for the overlay. Defaults to the element's `id`, else its tag name. */
@@ -50,7 +57,7 @@ export interface Switch {
  * switch's `signal`, if it has one, goes with the power.
  */
 export function useGSwitch(wireName: string, options: SwitchOptions = {}): Switch {
-	const { trigger = 'click', signal, aria = 'pressed', label } = options;
+	const { trigger = 'click', signal, releaseDelay = 0, aria = 'pressed', label } = options;
 	const { circuit } = useBoard();
 	const wirePath = useWirePath(wireName);
 	const state = useWire(wireName);
@@ -66,7 +73,7 @@ export function useGSwitch(wireName: string, options: SwitchOptions = {}): Switc
 		latch: () => circuit.toggle(wirePath, sent),
 		pulse: (on) => {
 			if (on) circuit.drive(wirePath, driver, sent);
-			else circuit.release(wirePath, driver);
+			else circuit.release(wirePath, driver, { delay: releaseDelay });
 		},
 	});
 	const ref = useInputRef(wirePath, listen, driver, label);
@@ -97,6 +104,7 @@ export interface GSwitchProps
 	readonly as?: Pressable;
 	/** Give the switch's props to the single child element, instead of rendering one. */
 	readonly asChild?: boolean;
+	readonly ref?: Ref<Element>;
 }
 
 /** A switch as a component: a `button` by default, another element with `as`, or its child. */
@@ -104,21 +112,25 @@ export function GSwitch({
 	wire,
 	trigger,
 	signal,
+	releaseDelay,
 	aria,
 	label,
 	as,
 	asChild,
 	children,
+	ref,
 	...props
 }: GSwitchProps): ReactNode {
 	const { inputProps } = useGSwitch(wire, {
 		...(trigger !== undefined && { trigger }),
 		...(signal !== undefined && { signal }),
+		...(releaseDelay !== undefined && { releaseDelay }),
 		...(aria !== undefined && { aria }),
 		...(label !== undefined && { label }),
 	});
+	const merged = useMergedRef(ref, inputProps.ref);
 	return (
-		<InputElement as={as} asChild={asChild} {...props} {...inputProps}>
+		<InputElement as={as} asChild={asChild} {...props} {...inputProps} ref={merged}>
 			{children}
 		</InputElement>
 	);

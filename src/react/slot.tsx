@@ -60,6 +60,15 @@ function mergeProps(slot: AnyProps, child: AnyProps): AnyProps {
 }
 
 /**
+ * One stable ref callback for a component's own ref and one it's given, as a part is given its
+ * `asChild` parent's ref: `<GReceiver asChild><GHold asChild>…`. Without it, the part's own ref
+ * would replace the parent's, and the parent would never see the element.
+ */
+export function useMergedRef<T>(given: Ref<T> | undefined, own: Ref<T>): RefCallback<T> {
+	return useCallback((element: T | null) => mergeRefs(given, own)(element), [given, own]);
+}
+
+/**
  * One ref callback that feeds the element to every given ref, object or callback. A callback's
  * cleanup function (React 19) runs when the merged ref is cleaned up.
  */

@@ -6,6 +6,7 @@ import {
 	useRef,
 	type HTMLAttributes,
 	type ReactNode,
+	type RefCallback as ReactRefCallback,
 } from 'react';
 import { parseTrigger } from '../../core/index.js';
 import { useBoard } from '../context.js';
@@ -102,7 +103,8 @@ export function useInputRefs(
 }
 
 export interface InputElementProps extends HTMLAttributes<HTMLElement> {
-	readonly ref: RefCallback;
+	/** A callback, not a ref object, so it fits any element the input renders as. */
+	readonly ref: ReactRefCallback<Element>;
 	/** The element to render. Defaults to `button`; anything else is made keyboard-pressable. */
 	readonly as?: Pressable | undefined;
 	/** Give the props to the single child element, instead of rendering one. */

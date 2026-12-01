@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import type { Circuit, WireSpec } from '../../core/index.js';
 import { GCircuit } from '../GCircuit.js';
 import { useCircuit } from '../hooks.js';
+import { GReceiver } from '../receiver.js';
 import { GPosition, GRotary, useGRotary, type RotaryOptions } from './rotary.js';
 
 let circuit: Circuit;
@@ -284,6 +285,30 @@ describe('GRotary', () => {
 		auto.focus();
 		fireEvent.keyDown(auto, { key: 'Home' });
 		expect(document.activeElement).toBe(getByRole('radio', { name: 'day' }));
+	});
+
+	it('shares a position’s element with a part around it', () => {
+		const { getByRole } = render(
+			<GCircuit wires={AUTO}>
+				<Grab />
+				<GRotary wire="theme" positions={THEMES}>
+					{THEMES.map((position) => (
+						<GReceiver key={position} wire={`preview-${position}`} asChild>
+							<GPosition signal={position}>{position}</GPosition>
+						</GReceiver>
+					))}
+				</GRotary>
+			</GCircuit>,
+		);
+		const day = getByRole('radio', { name: 'day' });
+		expect(circuit.connections('preview-day')).toEqual([
+			{ kind: 'receiver', label: 'button', element: day },
+		]);
+		expect(circuit.connections('theme')).toContainEqual({
+			kind: 'input',
+			label: 'day',
+			element: day,
+		});
 	});
 
 	it('needs a GRotary around each GPosition', () => {
