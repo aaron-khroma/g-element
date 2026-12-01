@@ -56,7 +56,7 @@ Parts respond to trigger strings like `max-md:click md:mouseleave|mouseenter`.
 
 ## Parts
 
-A part is a hook that returns props for its input element, plus a component that renders them. Each hook returns `{ inputProps, state }` and owns one driver, a `Symbol` created once per instance, so two inputs held on one wire are two independent drivers. The shared pieces are in [`input.tsx`](../../src/react/parts/input.tsx):
+Parts come in two kinds. **Inputs** (`GSwitch`, `GRotary`, `GHold`) work a wire: each is a hook that returns props for its elements, plus a component that renders them. **Displays** (`GDemux`) only read a wire, so they're components without a hook. An input's hook returns props for each element it works (`inputProps` for a switch, `holdProps` for a hold, group, position, and step props for a rotary), and owns one driver, a `Symbol` created once per instance, so two inputs held on one wire are two independent drivers. The shared pieces are in [`input.tsx`](../../src/react/parts/input.tsx):
 
 - **`useInputRef`** is the input's ref callback. It attaches the trigger listeners, makes a non-native element answer Enter and Space, connects the element to the wire as an `input`, and on detach releases the part's driver, so an input removed mid-hover can't hold its wire on.
 - **`useInputRefs`** does the same for a part with one input per key, such as a rotary's positions. A click presses each one. The callbacks are built once for the list of keys, compared as a joined string, because a ref callback that's a new function every render makes React detach and reattach its element each time.
