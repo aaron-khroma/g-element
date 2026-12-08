@@ -38,6 +38,7 @@ Installing has to happen **during render**, so the device's subtree prerenders w
 
 - **The ref** is a [ref callback](https://react.dev/reference/react-dom/components/common#ref-callback) that connects the element to the wire in the registry and returns a cleanup that disconnects it (React 19 runs a ref callback's returned function when the element detaches).
 - **Edge holds.** A [`useLayoutEffect`](https://react.dev/reference/react/useLayoutEffect) runs when the edge becomes `rising` or `falling`. By then the new `data-g-edge` attribute is in the DOM, so the computed style shows the transition that attribute triggers, and the circuit's settling frame hasn't run yet. [`settle.ts`](../../src/react/settle.ts) reads the longest transition or animation from [`getComputedStyle`](https://developer.mozilla.org/docs/Web/API/Window/getComputedStyle) and holds the edge until its own `transitionend`/`animationend` (ignoring events that bubble up from descendants), or a timer at its computed length plus 50 ms. Nothing moving means no hold, so `motion-reduce:transition-none` needs no special case.
+- **`inert`** makes the element [`inert`](https://developer.mozilla.org/docs/Web/HTML/Global_attributes/inert) while the wire is off: `true` everywhere, or a breakpoint scope (`inert="max-md"`) only there, as for a panel that's a hidden drawer on phones and always shown on desktops. An unscoped `inert` is in the prerendered HTML. A scoped one depends on the viewport, so it's read with `useScope`, whose server snapshot says only the empty scope applies: hydration matches the HTML, and the scoped answer arrives in the render right after.
 - **`<GReceiver>`** renders a `div`, or with `asChild`, passes the props to its child through [`Slot`](../../src/react/slot.tsx).
 
 ## `Slot`: `asChild`
@@ -70,7 +71,8 @@ Parts come in two kinds. **Inputs** (`GSwitch`, `GRotary`, `GHold`) work a wire:
 - **Release delay.** `releaseDelay` keeps a held switch's wire on that many milliseconds after it's let go, and holding it again in that time cancels the release. It's what lets the pointer cross from a hover switch to a `GHold` panel.
 - **Signals.** Switches with different signals on one wire act as tabs. Pressing one takes the wire over, since `toggle` with a signal trips only a wire already sending it. Of several held switches, the newest one's signal wins, and letting go hands the wire back to the next. That's the home tagline: hovering a verb sends its word, and leaving shows the fallback.
 - **Its own state.** The input shows the switch's state, not just the wire's. A switch with a signal is pressed only while the wire sends its signal. It reads `data-g-edge="falling"` as its signal goes out, because the signal is held through the falling edge. A switch whose signal is replaced by another goes straight to `off` with no falling edge, because the wire's power never fell. Animating between outputs belongs to the part that shows them.
-- **ARIA.** `aria-pressed` by default; `aria="switch"` gives `role="switch"` and `aria-checked`. Both follow the pressed state, alongside `data-g-power` and `data-g-edge`.
+- **ARIA.** `aria-pressed` by default; `aria="switch"` gives `role="switch"` and `aria-checked`; `aria="expanded"` (the default with `dismiss`) gives `aria-expanded`, plus `aria-controls` naming the wire's receivers that have an `id`. All follow the pressed state, alongside `data-g-power` and `data-g-edge`.
+- **Configs.** `dismiss`, `focusin`, and `noscroll` (below).
 
 ### `GHold`
 
@@ -133,6 +135,36 @@ The library styles none of this. A cross-fading, height-fitting box needs CSS al
 
 For width, give the outputs `width: max-content` (or a width of their own), since the box's width is what's animating and an output's height depends on its width.
 
+## Configs: `dismiss`, `focusin`, `noscroll`
+
+Configs are `GSwitch` props that add a behavior around the wire, each `true` (everywhere) or a breakpoint scope (only there): `<GSwitch wire="menu" dismiss focusin noscroll="max-md">` is a mobile menu's button. [`configScope`](../../src/react/media.ts) turns a config into the scope it applies in, or `null`, and a scope is checked when the config acts, so nothing re-binds on resize. Each lives in [`src/react/configs/`](../../src/react/configs/).
+
+They find the wire's receivers through the registry. [`useConnections`](../../src/react/hooks.ts) reads what's connected to a wire with `useSyncExternalStore`, over `circuit.connections` and `probeConnections`, so a switch re-renders as receivers connect and leave. Elements connect only once attached, so its server snapshot is empty: `aria-controls` appears right after hydration, never in the HTML. `receiverElements` sorts the receivers into document order.
+
+### `dismiss`
+
+[`useDismiss`](../../src/react/configs/dismiss.ts) turns the wire off the ways a menu or dialog is dismissed. It listens on the switch and on each receiver, in an effect that runs again whenever the wire's connections change.
+
+- **Escape** in the switch or a receiver trips the wire and refocuses the switch. A trip cuts drivers too, so Escape closes a hover menu while the pointer is still over it. The key's default is prevented, which is how nested menus share it: the innermost open one handles it first (events bubble from the inside out), and the ones around it see `defaultPrevented` and leave it.
+- **Focus leaving** the switch and every receiver trips the wire without refocusing. It's checked a frame after `focusout`, once focus has landed, so Shift+Tab from the panel's first link back to its button stays inside.
+- **A press on the switch** isn't focus leaving. Safari and Firefox don't focus a clicked button, so pressing it sends focus to the body; until the pointer lifts, the check waits, and the click decides.
+- **A closed wire does nothing,** and its receivers mark the `focusout` events they see in a `WeakSet`. A submenu closed by app code can hold focus a moment, until its hiding styles blur it; that `focusout` bubbles into the menu around it, which skips it instead of closing too. A closed submenu's switch doesn't mark events, since it sits inside the open panel whose own check must still run.
+
+### `focusin`
+
+[`useFocusIn`](../../src/react/configs/focusin.ts) moves focus into the panel when this switch turns the wire on, not when anything else does (and not for a wire that starts on). The press marks the focus as pending, and a layout effect takes it once React has committed the power, so a receiver that was `inert` while off no longer is.
+
+- **Where.** [`focusFirst`](../../src/react/configs/focusin.ts) tries each focusable element in the first receiver that has one, in document order, skipping negative `tabindex`, so a roving-tabindex group is entered at its tab stop. It calls `focus({ preventScroll: true })` and checks `document.activeElement`, since asking is the surest test of whether an element is hidden, disabled, or inert.
+- **A panel still hidden.** A panel that transitions `visibility` in stays `hidden` until the browser has started its transition, a frame or two after the attribute changes, and hidden elements refuse focus. So while the wire is rising (its receivers hold the rising edge as they move), it tries again each frame. It stops once something takes focus, the edge settles, the wire turns off, or the user has moved focus elsewhere.
+
+### `noscroll`
+
+[`createScrollLock`](../../src/react/configs/noscroll.ts) is one lock per board. Each `noscroll` switch claims it for its wire while mounted, with its scope. The page is locked (`overflow: hidden` on `<html>`, putting the page's own inline value back after) while any claimed wire is on, or still falling, and its scope applies.
+
+- **Claims follow the wire, not the part,** so however the wire turns off (Escape, another switch, app code), the lock is released. QElement tracked the part instead, which leaked a lock when a dialog closed some other way.
+- **Kept through the falling edge,** so the scrollbar doesn't come back, shifting the page, while the panel is still animating out.
+- **It re-evaluates** when a claimed wire changes and when a claimed scope starts or stops applying, so a `max-md` lock lets go as the window widens past the breakpoint.
+
 ## Prerendering and hydration
 
 [Prerendering](https://react.dev/reference/react-dom/server/renderToString) runs components on the server (or at build time) to produce HTML; [hydration](https://react.dev/reference/react-dom/client/hydrateRoot) attaches React to that HTML in the browser. Hydration expects the browser's first render to produce exactly the same HTML. If it doesn't, React throws the HTML away and renders from scratch, which flashes and costs time.
@@ -140,6 +172,6 @@ For width, give the outputs `width: max-content` (or a width of their own), sinc
 The rules this layer follows:
 
 - **Everything the HTML shows comes from the circuit**, which is built during render from the same props on both sides. So the first client render matches.
-- **Browser-only facts wait for hydration.** Breakpoints, computed styles, and elements are only touched in effects, ref callbacks, and event handlers, which never run while prerendering.
+- **Browser-only facts wait for hydration.** Breakpoints, computed styles, and elements are only touched in effects, ref callbacks, and event handlers, which never run while prerendering. What renders from them (a scoped `inert`, `aria-controls`) is read through `useSyncExternalStore` with a server snapshot that matches the HTML, and arrives in the render right after hydration.
 
 [`prerender.test.tsx`](../../src/react/prerender.test.tsx) renders real trees in Node, with no DOM at all, and checks the HTML. [`hydrate.test.tsx`](../../src/react/hydrate.test.tsx) hydrates that HTML and checks that React kept it unchanged and reported no mismatch. It watches for both ways React 19 reports one: a text mismatch is an error React recovers from by rendering from scratch, but an attribute mismatch (a wrong `data-g-power`, say) is only logged to the console, and the attribute stays wrong.

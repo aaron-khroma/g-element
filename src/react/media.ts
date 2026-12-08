@@ -1,5 +1,17 @@
 import { DEFAULT_BREAKPOINTS, parseScope, type Breakpoints } from '../core/index.js';
 
+/**
+ * A config prop's value: `true` to apply everywhere, a breakpoint scope (`'max-md'`) to apply only
+ * there, or `false` (or left out) not to apply.
+ */
+export type Config = boolean | string;
+
+/** The scope a config applies in: `''` for everywhere, or `null` when it doesn't apply. */
+export function configScope(config: Config | undefined): string | null {
+	if (config === undefined || config === false) return null;
+	return config === true ? '' : config;
+}
+
 /** Breakpoint scopes, answered by the browser's media queries. */
 export interface Media {
 	/** The media query for a scope, or `null` for the empty scope. Throws on unknown breakpoints. */

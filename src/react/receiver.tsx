@@ -1,13 +1,18 @@
 import { useCallback, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import type { Edge } from '../core/index.js';
 import { useBoard } from './context.js';
-import { useWire, useWirePath } from './hooks.js';
+import { useScope, useWire, useWirePath } from './hooks.js';
+import { configScope, type Config } from './media.js';
 import { holdWhileMoving } from './settle.js';
 import { Slot, useMergedRef } from './slot.js';
 
 export interface ReceiverOptions {
-	/** Make the element `inert` while the wire is off, so its contents can't be focused or clicked. */
-	readonly inert?: boolean;
+	/**
+	 * Make the element `inert` while the wire is off, so its contents can't be focused or clicked:
+	 * `true` everywhere, or a breakpoint scope (`'max-md'`) only there. A scoped `inert` can't be
+	 * known while prerendering, so it's applied right after hydration.
+	 */
+	readonly inert?: Config;
 	/** A name for the overlay. Defaults to the element's `id`, else its tag name. */
 	readonly label?: string;
 }
@@ -33,6 +38,8 @@ export function useReceiver(wireName: string, options: ReceiverOptions = {}): Re
 	// The element, once React has attached it, for the edge effect below.
 	const element = useRef<Element | null>(null);
 	const { label } = options;
+	const inertScope = configScope(options.inert);
+	const inertApplies = useScope(inertScope ?? '');
 
 	// Connects the element to the wire in the registry for as long as it's attached. React calls
 	// this with the element after attaching it, and calls the function it returns when detaching.
@@ -73,7 +80,7 @@ export function useReceiver(wireName: string, options: ReceiverOptions = {}): Re
 		'data-g-power': powered ? 'on' : 'off',
 		'data-g-edge': edge,
 		...(signal !== null && { 'data-g-signal': signal }),
-		...(options.inert && !powered && { inert: true }),
+		...(inertScope !== null && inertApplies && !powered && { inert: true }),
 	};
 }
 
