@@ -6,6 +6,7 @@ export { useCircuit, useEdge, usePower, useSignal, useWire } from './hooks.js';
 export { GReceiver, useReceiver } from './receiver.js';
 export type { GReceiverProps, ReceiverOptions, ReceiverProps } from './receiver.js';
 export { Slot } from './slot.js';
+export type { Config } from './media.js';
 export type { SlotProps } from './slot.js';
 export { GSwitch, useGSwitch } from './parts/switch.js';
 export type { GSwitchProps, Switch, SwitchInputProps, SwitchOptions } from './parts/switch.js';

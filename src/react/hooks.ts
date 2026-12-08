@@ -2,6 +2,7 @@ import { useCallback, useContext, useSyncExternalStore } from 'react';
 import {
 	resolveWirePath,
 	type Circuit,
+	type Connection,
 	type Edge,
 	type Measurement,
 	type Signal,
@@ -68,4 +69,64 @@ export function useSignal(wireName: string): Signal {
 /** Where a wire is in its transition: `off`, `rising`, `on`, or `falling`. */
 export function useEdge(wireName: string): Edge {
 	return useReading(wireName, edge);
+}
+
+/**
+ * Whether a breakpoint scope applies, re-rendering when that changes. While prerendering and
+ * hydrating, only the empty scope applies, so the HTML matches. A scoped answer arrives in the
+ * render right after hydration.
+ */
+export function useScope(scope: string): boolean {
+	const { media } = useBoard();
+	const subscribe = useCallback(
+		(onStoreChange: () => void) => media.subscribe(scope, onStoreChange),
+		[media, scope],
+	);
+	return useSyncExternalStore(
+		subscribe,
+		() => media.matches(scope),
+		() => scope === '',
+	);
+}
+
+const NO_CONNECTIONS: readonly Connection[] = Object.freeze([]);
+
+/**
+ * What's connected to a wire, re-rendering when that changes. Elements connect only once they're
+ * attached, so while prerendering and hydrating there are none, and the HTML matches.
+ */
+export function useConnections(wirePath: string): readonly Connection[] {
+	const circuit = useCircuit();
+
+	// The registry tells its probes about every wire's connections, so pass on only this wire's.
+	const subscribe = useCallback(
+		(onStoreChange: () => void) =>
+			circuit.probeConnections((changed) => {
+				if (changed === wirePath) onStoreChange();
+			}),
+		[circuit, wirePath],
+	);
+
+	const getSnapshot = () => circuit.connections(wirePath);
+
+	// While prerendering and hydrating, the list the HTML was made with, not the live one: a part
+	// hydrated after the rest of the page (inside a Suspense boundary) would otherwise find
+	// receivers already connected, and render attributes its HTML doesn't have.
+	const getServerSnapshot = () => NO_CONNECTIONS;
+
+	return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+/** The elements connected to a wire as receivers, in document order. */
+export function receiverElements(connections: readonly Connection[]): Element[] {
+	// A switch's own input is connected to the wire too, and core doesn't require an element.
+	const elements = connections.flatMap(({ kind, element }) =>
+		kind === 'receiver' && element instanceof Element ? [element] : [],
+	);
+
+	// Connections are listed in the order they connected, and a panel rendered later can sit
+	// earlier in the page. DOCUMENT_POSITION_FOLLOWING is set when `b` comes after `a`.
+	return elements.sort((a, b) =>
+		a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+	);
 }

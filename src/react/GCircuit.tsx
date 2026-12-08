@@ -6,6 +6,7 @@ import {
 	type Schematic,
 	type WireSpec,
 } from '../core/index.js';
+import { createScrollLock } from './configs/noscroll.js';
 import { BoardContext, type Board } from './context.js';
 import { createMedia, resolveBreakpoints } from './media.js';
 
@@ -40,9 +41,7 @@ export function GCircuit({ wires, buses, breakpoints, children }: GCircuitProps)
 }
 
 function createBoard(schematic: Schematic, breakpoints: Breakpoints | undefined): Board {
-	return {
-		circuit: createCircuit(schematic),
-		media: createMedia(resolveBreakpoints(breakpoints)),
-		installs: new Map(),
-	};
+	const circuit = createCircuit(schematic);
+	const media = createMedia(resolveBreakpoints(breakpoints));
+	return { circuit, media, scrollLock: createScrollLock(circuit, media), installs: new Map() };
 }

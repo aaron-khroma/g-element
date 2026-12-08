@@ -6,12 +6,12 @@ What GElement _is_ and how its API is designed lives in [SPEC.md](../SPEC.md); s
 
 ## Guides
 
-| Guide                                                        | Covers                                                                                     |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| [The circuit store](circuit-store.md)                        | `createCircuit()`: wires, drivers, buses, and how probes are told of changes               |
-| [Triggers, scopes, and wire paths](triggers-scopes-names.md) | The parsers behind `trigger="…"`, breakpoint scopes, and wire paths                        |
-| [The React layer](react-layer.md)                            | `<GCircuit>`, `<GDevice>`, reader hooks, receivers, the parts, prerendering, and hydration |
-| [Publishing to npm](publishing.md)                           | ESM output, the `exports` map, Changesets, release PRs, Trusted Publishing                 |
+| Guide                                                        | Covers                                                                                              |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| [The circuit store](circuit-store.md)                        | `createCircuit()`: wires, drivers, buses, and how probes are told of changes                        |
+| [Triggers, scopes, and wire paths](triggers-scopes-names.md) | The parsers behind `trigger="…"`, breakpoint scopes, and wire paths                                 |
+| [The React layer](react-layer.md)                            | `<GCircuit>`, `<GDevice>`, reader hooks, receivers, the parts, configs, prerendering, and hydration |
+| [Publishing to npm](publishing.md)                           | ESM output, the `exports` map, Changesets, release PRs, Trusted Publishing                          |
 
 Add a guide when a system gets big enough to need a walkthrough, and link it from the map below.
 
@@ -32,6 +32,7 @@ g-element/
 │   │   ├── listeners.ts      Native listeners for trigger strings
 │   │   ├── media.ts          Breakpoint scopes, answered by matchMedia
 │   │   ├── slot.tsx          asChild: passes props to the child element
+│   │   ├── configs/          GSwitch's dismiss, focusin, and noscroll
 │   │   └── parts/            The parts: inputs and displays that work wires
 │   │       ├── input.tsx     Shared by inputs: ref callbacks, the rendered element
 │   │       ├── press.ts      Enter and Space press a non-native button
@@ -59,7 +60,7 @@ The overlay (`src/overlay/`, a dev tool with its own entry point) arrives with v
 
 ### The React layer: `src/react/`
 
-Components and hooks over the circuit store, and the parts built on them. Concepts: context, `useState` initializers, `useSyncExternalStore`, `useId`, layout effects, ref callbacks with cleanup, `asChild` slots, prerendering, and hydration. The parts add compound components, roving tabindex, WAI-ARIA roles and states, adjusting state during render, and measuring with `ResizeObserver`.
+Components and hooks over the circuit store, and the parts built on them. Concepts: context, `useState` initializers, `useSyncExternalStore`, `useId`, layout effects, ref callbacks with cleanup, `asChild` slots, prerendering, and hydration. The parts add compound components, roving tabindex, WAI-ARIA roles and states, adjusting state during render, and measuring with `ResizeObserver`. The configs add focus management, `focusout` and Escape handling across nested panels, and a page-wide scroll lock.
 Guide: [The React layer](react-layer.md)
 
 ### The public API: `package.json` and `src/index.ts`

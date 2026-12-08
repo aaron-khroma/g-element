@@ -1,5 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
+import { renderToString } from 'react-dom/server';
 import type { Circuit } from '../core/index.js';
 import { GCircuit } from './GCircuit.js';
 import { useCircuit } from './hooks.js';
@@ -56,6 +57,7 @@ describe('useReceiver', () => {
 	afterEach(() => {
 		vi.useRealTimers();
 		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
 	});
 
 	const frame = () => act(() => vi.advanceTimersByTime(16));
@@ -82,6 +84,37 @@ describe('useReceiver', () => {
 		expect(nav.hasAttribute('inert')).toBe(true);
 		act(() => circuit.power('menu', true));
 		expect(nav.hasAttribute('inert')).toBe(false);
+	});
+
+	it('is inert only where a scoped inert applies, following the viewport', () => {
+		const matching = { value: true };
+		const lists: EventTarget[] = [];
+		vi.stubGlobal('matchMedia', (query: string) => {
+			const list = Object.defineProperties(new EventTarget(), {
+				media: { value: query },
+				matches: { get: () => matching.value },
+			});
+			lists.push(list);
+			return list;
+		});
+		const { nav } = renderPanel({ inert: 'max-md' });
+		expect(nav.hasAttribute('inert')).toBe(true);
+		act(() => {
+			matching.value = false;
+			for (const list of lists) list.dispatchEvent(new Event('change'));
+		});
+		expect(nav.hasAttribute('inert')).toBe(false);
+	});
+
+	it('prerenders an unscoped inert, and leaves a scoped one for the browser', () => {
+		const html = (inert: boolean | string) =>
+			renderToString(
+				<GCircuit>
+					<Panel inert={inert} />
+				</GCircuit>,
+			);
+		expect(html(true)).toContain('inert');
+		expect(html('max-md')).not.toContain('inert');
 	});
 
 	it('connects to the wire while mounted', () => {
