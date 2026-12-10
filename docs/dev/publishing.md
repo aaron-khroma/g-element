@@ -17,6 +17,7 @@ The rest of this guide explains each piece.
 - **`files`** lists what goes into the tarball: `dist`, plus `src` without tests (so declaration maps can point editors at real source).
 - **`exports`** lists the entry points apps may import. Each has a `types` path (first, so TypeScript picks it) and a `default` JavaScript path. Paths not listed here are private.
 - **`"type": "module"`** makes the package ES modules only.
+- **`peerDependencies`** with **`peerDependenciesMeta`** name what the app provides, each marked optional: `react` (not needed by `./core`) and `tailwindcss` (only for `./tailwind`).
 
 Docs: [package.json](https://docs.npmjs.com/cli/v11/configuring-npm/package-json), [Package entry points](https://nodejs.org/api/packages.html)
 
@@ -27,7 +28,7 @@ Node loads ES modules by exact path: `import './core'` fails, because there's no
 GElement's very first publish had exactly this bug: its `dist/index.js` said `export * from './core'`, which worked in Vite's dev server but crashed a Node build that imported the package. The fix had two parts:
 
 - **`"module": "NodeNext"`** in `tsconfig.json` makes TypeScript require relative imports to name the file the way Node will: `from './core/index.js'`, even though the source file is `.ts`. TypeScript maps `.js` back to `.ts` while checking, and leaves the import text untouched in the output.
-- **The `smoke` script** (`node -e "import('./dist/index.js')"`, the last step of `npm run check`) loads the built package with plain Node, so this kind of break fails before it ships.
+- **The `smoke` script** (the last step of `npm run check`) loads the built package with plain Node, the root entry and the Tailwind plugin, so this kind of break fails before it ships.
 
 Docs: [ES modules in Node](https://nodejs.org/api/esm.html), [TypeScript modules reference](https://www.typescriptlang.org/docs/handbook/modules/reference.html)
 

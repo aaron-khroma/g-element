@@ -11,6 +11,7 @@ What GElement _is_ and how its API is designed lives in [SPEC.md](../SPEC.md); s
 | [The circuit store](circuit-store.md)                        | `createCircuit()`: wires, drivers, buses, and how probes are told of changes                        |
 | [Triggers, scopes, and wire paths](triggers-scopes-names.md) | The parsers behind `trigger="…"`, breakpoint scopes, and wire paths                                 |
 | [The React layer](react-layer.md)                            | `<GCircuit>`, `<GDevice>`, reader hooks, receivers, the parts, configs, prerendering, and hydration |
+| [The Tailwind plugin](tailwind.md)                           | How Tailwind CSS 4 loads the plugin, `addVariant` and `matchVariant`, and how the variants compose  |
 | [Publishing to npm](publishing.md)                           | ESM output, the `exports` map, Changesets, release PRs, Trusted Publishing                          |
 
 Add a guide when a system gets big enough to need a walkthrough, and link it from the map below.
@@ -21,6 +22,7 @@ Add a guide when a system gets big enough to need a walkthrough, and link it fro
 g-element/
 ├── src/                      The library's TypeScript source
 │   ├── index.ts              Root entry point: re-exports everything public
+│   ├── tailwind/             The `@styleeyes/g-element/tailwind` entry point: Tailwind CSS variants
 │   ├── react/                React components and hooks over the circuit store
 │   │   ├── index.ts          Everything public from the React layer
 │   │   ├── GCircuit.tsx      Provides one circuit per tree, built from its schematic
@@ -67,14 +69,19 @@ Guide: [The React layer](react-layer.md)
 
 What other projects can import is decided in `package.json`, not by which files exist.
 
-- **The `exports` map** lists every entry point: `.` (the package root, from `src/index.ts`) and `./core`. Anything not listed can't be imported, which keeps internal files private. Inside each entry, `types` comes first so TypeScript finds the `.d.ts` before the JavaScript.
+- **The `exports` map** lists every entry point: `.` (the package root, from `src/index.ts`), `./core`, and `./tailwind`. Anything not listed can't be imported, which keeps internal files private. Inside each entry, `types` comes first so TypeScript finds the `.d.ts` before the JavaScript.
   Docs: [Package entry points](https://nodejs.org/api/packages.html)
 - **`"type": "module"`** makes every `.js` file an ES module (`import`/`export`), not CommonJS (`require`).
 - **`"sideEffects": false`** promises bundlers that importing a file does nothing on its own, so they can drop ("tree-shake") any part an app doesn't use.
   Docs: [Tree shaking](https://webpack.js.org/guides/tree-shaking/)
 - **`files`** decides what goes into the npm package: `dist`, plus `src` (minus tests), so the published declaration maps can take an editor's "go to definition" straight to the TypeScript source.
-- **`peerDependencies`** names React as a dependency the _host app_ provides, so an app never ends up with two Reacts. It's marked optional because `core/` doesn't need React at all.
+- **`peerDependencies`** names React as a dependency the _host app_ provides, so an app never ends up with two Reacts. It's marked optional because `core/` doesn't need React at all. `tailwindcss` is an optional peer too, needed only by `./tailwind`.
   Docs: [package.json](https://docs.npmjs.com/cli/v11/configuring-npm/package-json)
+
+### The Tailwind plugin: `src/tailwind/`
+
+Variants for Tailwind CSS 4 that match the `data-g-*` attributes receivers render. Concepts: Tailwind's plugin API (`addVariant`, `matchVariant`), the `&` placeholder in variant selectors, CSS attribute selectors and their escaping, and why rule order decides between two variants that both match. The plugin imports only types from `tailwindcss`, so its built file has no imports at all.
+Guide: [The Tailwind plugin](tailwind.md)
 
 ### TypeScript: `tsconfig.json`, `tsconfig.build.json`
 
@@ -104,7 +111,7 @@ Docs: [Vitest guide](https://vitest.dev/guide/), [config](https://vitest.dev/con
 
 ### Quality checks: `npm run check`
 
-`check` runs, in order: typecheck, lint (ESLint, then Prettier's formatting check), tests, build, and **smoke**. Smoke imports the built `dist/index.js` with plain Node, which catches a package that compiles but can't actually load.
+`check` runs, in order: typecheck, lint (ESLint, then Prettier's formatting check), tests, build, and **smoke**. Smoke imports the built `dist/index.js` and `dist/tailwind/index.js` with plain Node, which catches a package that compiles but can't actually load.
 
 - **ESLint** uses `typescript-eslint`'s strict rules and React's rules of hooks, in a flat config (`eslint.config.js`). Docs: [Configuration files](https://eslint.org/docs/latest/use/configure/configuration-files)
 - **Prettier** owns formatting (tabs, single quotes, 100 columns). Docs: [Prettier](https://prettier.io/docs/)
