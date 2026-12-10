@@ -17,17 +17,37 @@
 
 ## Status
 
-| Layer                                                         | State          |
-| ------------------------------------------------------------- | -------------- |
-| `@styleeyes/g-element/core`: the framework-free circuit store | 🚧 started     |
-| React parts and hooks                                         | Planned (v0.1) |
-| Functional overlay (dev tool)                                 | Planned        |
+| Layer                                                         | State           |
+| ------------------------------------------------------------- | --------------- |
+| `@styleeyes/g-element/core`: the framework-free circuit store | Built, for v0.1 |
+| React parts, hooks, and configs                               | Built, for v0.1 |
+| `@styleeyes/g-element/tailwind`: Tailwind CSS variants        | Built, for v0.1 |
+| Functional overlay (dev tool)                                 | Planned (v0.1)  |
 
 ## Install
 
 ```sh
 npm install @styleeyes/g-element
 ```
+
+## Styling with Tailwind CSS
+
+Receivers show their wire's state in `data-g-power`, `data-g-edge`, and `data-g-signal` attributes. With Tailwind CSS 4, one line in your stylesheet adds variants for them:
+
+```css
+@import 'tailwindcss';
+@plugin '@styleeyes/g-element/tailwind';
+```
+
+| Variant                    | Matches the element when                               |
+| -------------------------- | ------------------------------------------------------ |
+| `g-on:` / `g-off:`         | its wire is on / off (an element is on while it rises) |
+| `g-rising:` / `g-falling:` | its wire is turning on / off                           |
+| `g-signal-[web_apps]:`     | its wire's signal is `web apps` (`_` for a space)      |
+
+They combine with Tailwind's own variants: `group-g-on:` and `peer-g-on:` follow a marked ancestor or sibling, `in-g-on:` any ancestor, `has-g-on:` a descendant, and `not-g-on:` inverts. Edge variants win over power variants for the same property, so `g-on:duration-150 g-rising:duration-300` is slower on the way in.
+
+`tailwindcss` is an optional peer dependency; the rest of the library doesn't need it.
 
 ## Development
 
