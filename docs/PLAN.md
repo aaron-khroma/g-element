@@ -136,15 +136,15 @@ action  := event                  // latching: the part's primary action
 src/react/
 ├── GCircuit.tsx      creates the circuit once (useState) from props: wires, buses, breakpoints
 ├── GDevice.tsx       name + wires + buses; installs its schematic during render (SSR) and in an effect (StrictMode re-mount)
-├── context.ts        the board (circuit, breakpoint media, device installs) + current device path
-├── hooks.ts          useCircuit, useWire, usePower, useSignal, useEdge (useSyncExternalStore + getServerSnapshot)
+├── context.ts        the board (circuit, breakpoint media, scroll lock, device installs) + current device path
+├── hooks.ts          useCircuit, useWire, usePower, useSignal, useEdge, plus internal useScope and useConnections (useSyncExternalStore + getServerSnapshot)
 ├── receiver.tsx      useReceiver, <GReceiver>: projection + edge participation
 ├── settle.ts         transition tracking for edges (see below)
 ├── media.ts          breakpoint store: scope → MediaQueryList, read at event time, subscribable
 ├── listeners.ts      attaches native listeners for trigger strings via the ref callback
 ├── slot.tsx          minimal asChild Slot (merge props + refs; React 19 `props.ref`)
 ├── configs/          dismiss.ts, focusin.ts, noscroll.ts
-└── parts/            switch.tsx, signal.tsx, rotary.tsx, hold.tsx, display.tsx (+ set/reset, relay, triode later)
+└── parts/            input.tsx and press.ts (shared by inputs), switch.tsx, switchboard.ts, rotary.tsx, hold.tsx, demux.tsx (+ set/reset, relay, triode later)
 ```
 
 **Listeners are native, attached in the ref callback** (React 19 ref cleanup), not React `on*` props. Any DOM event name works (`focusin`, `pointerenter`, custom events), and breakpoint scopes are checked with `MediaQueryList.matches` when the event fires. Nothing is re-bound on resize. Disabled inputs are skipped.
@@ -152,7 +152,7 @@ src/react/
 **Projection.** `useReceiver(wire, opts)` returns:
 
 ```ts
-{ ref, 'data-g-power': 'on' | 'off', 'data-g-edge': Edge, 'data-g-signal'?: string, inert?: boolean }
+{ ref, 'data-g-power': 'on' | 'off', 'data-g-edge': Edge, 'data-g-signal'?: string, inert?: true }
 ```
 
 `opts.inert` is `true` (inert while off or falling) or a scope (`'max-md'`). An unscoped `inert` is in the prerendered HTML. A **scoped** one can't be known at prerender, so it's applied after hydration. Hiding should come from CSS, so this only affects the moment before hydration.
@@ -167,20 +167,20 @@ Reduced motion needs no special case: `motion-reduce:transition-none` gives 0 ms
 **Prerender and hydration rules:**
 
 - `GCircuit` creates the circuit from its schematic during render, so the static HTML reflects `powered`, `signal`, and pullups (G6, G7).
-- `GDevice` installs its schematic during render, so its subtree prerenders correctly. Reading a bundled wire from _outside and above_ its device can't be prerender-correct, and a dev warning covers it.
+- `GDevice` installs its schematic during render, so its subtree prerenders correctly. Reading a bundled wire from _outside and above_ its device can't be prerender-correct. Nothing warns about it yet (Q5).
 - Anything browser-dependent (breakpoint scopes, `aria-controls` ids, the overlay) appears after hydration.
 
 ## 5. Parts
 
 All hooks take wire names, resolve them to wire paths at render (bundled into the current device), and register their input element in the registry via the returned `ref`.
 
-| Part (hook → component)                | Returns / renders                                                               | Latching action                        | Momentary (`off\|on`)                                 | ARIA                                                                                                                                                                                                                                                   |
-| -------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `useGSwitch` → `GSwitch`               | `{ inputProps, state }`                                                         | toggle, with its `signal` if given     | drive power, with its `signal` (the tagline's verbs)  | `aria-pressed` (default). `aria="expanded"` (implied by `dismiss`) → `aria-expanded` + `aria-controls`. `aria="switch"` → `role="switch"` + `aria-checked`.                                                                                            |
-| `useGRotary` → `GRotary` + `GPosition` | `{ groupProps, positionProps(pos), previousProps, nextProps, position, state }` | previous/next step through `positions` | (n/a)                                                 | `radiogroup` + `radio`/`aria-checked`, or `aria="tablist"`; arrow keys and roving tabindex come from `useGSwitchboard` (wraps by default), with focus selecting. Previous/next are plain buttons with labels. Prev/next are plain buttons with labels. |
-| `useGHold` → `GHold`                   | `{ holdProps }`; pairs with `GSwitch`'s `releaseDelay`                          | (n/a)                                  | sustain-only driver, `release` delay (default 300 ms) | none                                                                                                                                                                                                                                                   |
-| `GDemux` + `GOutput`                   | a receiver box powering the outputs that match the signal, sized to fit them    | (n/a: a receiver)                      | (n/a)                                                 | falling outputs are `inert`; `aria-live` and `aria-hidden` pass through to the box                                                                                                                                                                     |
-| `GSet` / `GReset`, `GRelay`, `GTriode` | later (cheap on G1: relay and triode are derived drivers that render `null`)    |                                        |                                                       |                                                                                                                                                                                                                                                        |
+| Part (hook → component)                | Returns / renders                                                               | Latching action                        | Momentary (`off\|on`)                                 | ARIA                                                                                                                                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useGSwitch` → `GSwitch`               | `{ inputProps, state }`                                                         | toggle, with its `signal` if given     | drive power, with its `signal` (the tagline's verbs)  | `aria-pressed` (default). `aria="expanded"` (implied by `dismiss`) → `aria-expanded` + `aria-controls`. `aria="switch"` → `role="switch"` + `aria-checked`.                                                   |
+| `useGRotary` → `GRotary` + `GPosition` | `{ groupProps, positionProps(pos), previousProps, nextProps, position, state }` | previous/next step through `positions` | (n/a)                                                 | `radiogroup` + `radio`/`aria-checked`, or `aria="tablist"`; arrow keys and roving tabindex come from `useGSwitchboard` (wraps by default), with focus selecting. Previous/next are plain buttons with labels. |
+| `useGHold` → `GHold`                   | `{ holdProps }`; pairs with `GSwitch`'s `releaseDelay`                          | (n/a)                                  | sustain-only driver, `release` delay (default 300 ms) | none                                                                                                                                                                                                          |
+| `GDemux` + `GOutput`                   | a receiver box powering the outputs that match the signal, sized to fit them    | (n/a: a receiver)                      | (n/a)                                                 | falling outputs are `inert`; `aria-live` and `aria-hidden` pass through to the box                                                                                                                            |
+| `GSet` / `GReset`, `GRelay`, `GTriode` | later (cheap on G1: relay and triode are derived drivers that render `null`)    |                                        |                                                       |                                                                                                                                                                                                               |
 
 **Components:** input parts render a `<button type="button">` with `inputProps` by default, another element with `as`, or merge them into the single child with `asChild`. A non-native element gets `role="button"`, `tabIndex={0}`, and Enter/Space activation. Logic-only parts (`GRelay`, `GTriode`) render nothing.
 
@@ -190,7 +190,7 @@ All hooks take wire names, resolve them to wire paths at render (bundled into th
 
 - **Outputs.** Children are outputs, each keyed by a signal: `<GOutput signal="websites">`. The output matching the wire's signal is powered. One without a `signal` is powered whenever the wire is, so a single unkeyed output is a fold. For arbitrary signals, `children` can instead be `(signal) => ReactNode`, which renders the signal's text by default. `fallback` is shown while the wire is off.
 - **Edges per output.** On a signal change, the old output falls while the new one rises, at the same moment. The old one stays mounted with `data-g-edge="falling"`; the new one mounts in a pre-frame state and gets `data-g-edge="rising"` on the next frame. Both reuse `settle.ts`, scoped to the _output_, not the wire (a signal change isn't a power edge). Outputs share one grid cell, so they can cross-fade in place.
-- **Fitting.** `fit="height" | "width" | "both"` sets `--g-fit-height` / `--g-fit-width` on the box from the incoming output's measured size, for CSS to transition, and a `ResizeObserver` re-fits when content changes. A wire that's off fits to 0. For width, outputs lay out at `width: max-content` (or a width the author gives them), since an output's height depends on its width; otherwise text reflows while the box animates.
+- **Fitting.** `fit="height" | "width" | "both"` sets `--g-fit-height` / `--g-fit-width` on the box to the largest powered output's layout size (an incoming output counts from its first frame, an outgoing one doesn't), for CSS to transition, and a `ResizeObserver` re-fits when content changes. With no powered output, it fits to 0. For width, outputs lay out at `width: max-content` (or a width the author gives them), since an output's height depends on its width; otherwise text reflows while the box animates.
 
 **After v0.1** (accounted for, not built; nothing on the landpage needs them):
 
@@ -234,19 +234,19 @@ The rubric for the final set of parts: each [APG pattern](https://www.w3.org/WAI
 | Table                     | Table elements. A sortable header's `aria-sort` can read a `GRotary`'s signal.                                                                                                                                                                       | plain HTML          |
 | Tabs                      | `GRotary aria="tablist"` plus `GDemux` outputs as tab panels, linked by `aria-controls` and `aria-labelledby`. Selection follows focus by default; manual activation by config.                                                                      | v0.1                |
 | Toolbar                   | A `GSwitchboard` around `GSwitch`es and `GRotary`s.                                                                                                                                                                                                  | proposed            |
-| Tooltip                   | A `GSwitch` with a hover-and-focus trigger, a `GHold`, and a receiver with `role="tooltip"`. `aria="describedby"` links them, and Escape trips the wire.                                                                                             | v0.1                |
+| Tooltip                   | A `GSwitch` with a hover-and-focus trigger, a `GHold`, and a receiver with `role="tooltip"`, and `dismiss` for Escape. Until the `describedby` mode, `aria-describedby` is written by hand.                                                          | v0.1                |
 | Tree view                 | A vertical `GSwitchboard` (Right and Left expand and collapse) with `GSwitch aria="expanded"` on parent nodes.                                                                                                                                       | proposed            |
 | Treegrid                  | Tree view plus grid.                                                                                                                                                                                                                                 | proposed            |
 | Window splitter           | `GFader` with `role="separator"`; its voltage sets the pane's size.                                                                                                                                                                                  | proposed            |
 
 **Proposed parts** (working names, not scheduled):
 
-- **`GSwitchboard`** (`useGSwitchboard`): composite keyboard navigation. A group is one tab stop, and arrow keys move focus among its inputs (roving tabindex, or `aria-activedescendant` when focus stays in a field). Options: orientation (`horizontal`, `vertical`, `both`), wrapping, Home/End, and typeahead. It holds no wire. It covers toolbar, menu, menubar, listbox, tree, grid, and accordion arrows. **Phase 2 builds the hook** (horizontal and vertical, wrapping, Home/End), because `GRotary` is a switchboard whose focus also selects. Two-dimensional focus, typeahead, active-descendant mode, and the `GSwitchboard` component come later.
+- **`GSwitchboard`** (`useGSwitchboard`): composite keyboard navigation. A group is one tab stop, and arrow keys move focus among its inputs (roving tabindex, or `aria-activedescendant` when focus stays in a field). Options: orientation (`horizontal`, `vertical`, `both`), wrapping, Home/End, and typeahead. It holds no wire. It covers toolbar, menu, menubar, listbox, tree, grid, and accordion arrows. **Phase 2 built the hook** (horizontal and vertical, wrapping, Home/End), because `GRotary` is a switchboard whose focus also selects. Two-dimensional focus, typeahead, active-descendant mode, and the `GSwitchboard` component come later.
 - **`GFader`**: a continuous control that sets a wire's voltage (G12) across its range by its step, with arrow keys, Page Up/Down, Home/End, and pointer dragging. It covers slider, multi-thumb slider, spinbutton, and window splitter, and a meter reads its wire.
 - **`GClock`**: steps a wire's signal through positions at an interval while its own wire is powered, pausing while held or while focus is inside its receivers. It covers the carousel's auto-rotation.
 - **A ganged switch** (`GSwitch gang="toppings"`, or its own part): one input that switches every wire on a bus together, reading `aria-checked="mixed"` while only some are on.
 
-**Proposed configs:** `modal` (for dialogs); `GSwitch` ARIA modes `checkbox`, `option`, `menuitem`, `menuitemcheckbox`, and `describedby`; `GRotary` modes `tablist`, `listbox`, and `menu`; `focusin="last"`; and `GDemux live="assertive"`.
+**Proposed configs:** `modal` (for dialogs); `GSwitch` ARIA modes `checkbox`, `option`, `menuitem`, `menuitemcheckbox`, and `describedby`; `GRotary` modes `listbox` and `menu` (`tablist` is built); `focusin="last"`; and `GDemux live="assertive"`.
 
 ## 6. Configs: QElement → GElement
 
@@ -257,7 +257,7 @@ The rubric for the final set of parts: each [APG pattern](https://www.w3.org/WAI
 | `noscroll`                                          | `GSwitch` prop (`true` or a scope). A claim is tied to the **wire's power**, not the part instance, so any power-off path releases it (the `q-dialog` leak can't happen). One lock per board sets `documentElement` overflow while any claimed wire is on (or still falling) and its scope matches, and re-evaluates on breakpoint changes.                                                                                                         | Phase 2 |
 | `notab`, `tabhide`                                  | `useReceiver(wire, { inert })`, `true` or a scope                                                                                                                                                                                                                                                                                                                                                                                                   | Phase 2 |
 | `loadin`                                            | `everPowered` in wire state: the consumer renders media once it's true                                                                                                                                                                                                                                                                                                                                                                              | Phase 2 |
-| `store`                                             | wire spec `{ store: 'local' \| 'session' }`, restored after hydration (one re-render; documented flash). Unused by the landpage (D7).                                                                                                                                                                                                                                                                                                               | Later   |
+| `store`                                             | wire spec `{ store: 'local' \| 'session' }`, restored after hydration (one re-render; documented flash). Unused by the landpage, whose theme deliberately starts fresh on every visit.                                                                                                                                                                                                                                                              | Later   |
 | `cascade`                                           | wire spec `{ parent: 'menu' }`: tripping a parent trips its children                                                                                                                                                                                                                                                                                                                                                                                | Later   |
 | `scrollto`                                          | `GSwitch` prop, `scrollIntoView({ block: 'nearest' })` on the first receiver                                                                                                                                                                                                                                                                                                                                                                        | Later   |
 | `fliptext`, `checkbox`, `switch`, `anim`            | Replaced by rendering from `usePower` and by `aria="switch"`; SVG animation is CSS's job                                                                                                                                                                                                                                                                                                                                                            | Dropped |
@@ -266,7 +266,7 @@ The rubric for the final set of parts: each [APG pattern](https://www.w3.org/WAI
 ## 7. Breakpoints and Tailwind
 
 - **Values:** read `--breakpoint-*` from `:root` on mount if they're emitted (Tailwind 4 only emits unused theme variables under `@theme static`). Otherwise use Tailwind's defaults (`sm` 40rem … `2xl` 96rem), and `<GCircuit breakpoints>` overrides both. Queries use range syntax: `md` → `(width >= 48rem)`, `max-md` → `(width < 48rem)`.
-- **Variants:** `@plugin "@styleeyes/g-element/tailwind";` registers `g-on`, `g-off`, `g-rising`, `g-falling` (`addVariant`) and `g-signal-[…]` (`matchVariant`), all matching **the element itself**. Tailwind 4 composes them with its own `group-*`, `peer-*`, `in-*`, and `not-*`, so `in-g-on:rotate-180` styles a chevron inside a powered button. The plugin is written in TypeScript and emitted by `tsc`, so D28's no-bundler rule holds. `tailwindcss` is an optional peer dependency.
+- **Variants:** `@plugin "@styleeyes/g-element/tailwind";` registers `g-on`, `g-off`, `g-rising`, `g-falling` (`addVariant`) and `g-signal-[…]` (`matchVariant`), all matching **the element itself**. Tailwind 4 composes them with its own `group-*`, `peer-*`, `in-*`, and `not-*`, so `in-g-on:rotate-180` styles a chevron inside a powered button. The plugin is written in TypeScript and emitted by `tsc`, like the rest of the library, which has no bundler. It imports only types from `tailwindcss`, so the built file loads nothing from it, and `tailwindcss` stays an optional peer dependency. A bundler would only be needed for CSS that must be compiled; a finished stylesheet (a CSS-only variant file, say) can ship as-is through `files` and `exports`.
 
 ## 8. Overlay v0 (`@styleeyes/g-element/overlay`)
 
@@ -280,8 +280,8 @@ The rubric for the final set of parts: each [APG pattern](https://www.w3.org/WAI
 
 ## 9. Package, tooling, tests
 
-- **Exports:** `.` (core + react), `./core`, `./overlay`, `./tailwind`. Peers: `react ^19` (optional for `./core`), `react-dom` (overlay portal), and `tailwindcss` (optional, for the plugin).
-- **Dev dependencies to add:** `react-dom`, `@testing-library/react`, `@testing-library/user-event`, `tailwindcss` (to test the plugin), and Storybook 10 (Vite builder; dev-only, so the library build stays `tsc`).
+- **Exports:** `.` (core + react), `./core`, and `./tailwind`; `./overlay` (step 7) to come. Peers: `react ^19` (optional for `./core`) and `tailwindcss ^4` (optional, for the plugin), and to come, `react-dom` (overlay portal).
+- **Dev dependencies:** `react-dom`, `@testing-library/react`, `jsdom`, and `tailwindcss` (to compile the plugin's variants in tests) are in. Still to add: Storybook 10 (step 8; Vite builder, dev-only, so the library build stays `tsc`). `@testing-library/user-event` turned out unnecessary: tests use `fireEvent` and real `focus()` calls.
 - **Tests:**
   - `core/`: pure unit tests with an injected `env` (fake clock and frame). They cover every resolution rule in §2, including bus/pullup, trip, sustain-only, release delays, edge generations, and name resolution.
   - `react/` in jsdom: hooks, projection, listeners, configs, and the settle fallback path (jsdom has no transitions, so `getComputedStyle` is stubbed).
@@ -291,13 +291,13 @@ The rubric for the final set of parts: each [APG pattern](https://www.w3.org/WAI
 
 ## 10. Build order
 
-Each step is one PR into `prime`, with a changeset where behavior changes.
+Each step is one PR into `prime`, with a changeset where behavior changes. Steps 1–5 are merged.
 
-1. **`core`: the wire.** Latch, drivers, signal resolution, trip, release delays, sustain-only, schematics, buses and pullup, `env` injection, and the core purity lint. Rewrites the scaffold test.
-2. **`core`: edges, names, triggers, scopes, and the registry.**
-3. **`react`: foundation.** `GCircuit`, `GDevice`, reader hooks, `useReceiver`/`GReceiver`, `settle.ts`, `media.ts`, `listeners.ts`, `Slot`, and prerender tests.
-4. **Parts:** `GSwitch` (with signals, after the core change in G10), `GHold`, `useGSwitchboard`, `GRotary` (built on it, so the landpage's theme switcher works with arrow keys), `GDemux`.
-5. **Configs:** `dismiss`, `focusin`, `noscroll`, scoped `inert`.
+1. **`core`: the wire.** (#3) Latch, drivers, signal resolution, trip, release delays, sustain-only, schematics, buses and pullup, `env` injection, and the core purity lint. Rewrites the scaffold test.
+2. **`core`: edges, names, triggers, scopes, and the registry.** (#4)
+3. **`react`: foundation.** `GCircuit`, `GDevice`, reader hooks, `useReceiver`/`GReceiver`, `settle.ts`, `media.ts`, `listeners.ts`, `Slot`, and prerender tests. (#5)
+4. **Parts:** `GSwitch` (with signals, after the core change in G10), `GHold`, `useGSwitchboard`, `GRotary` (built on it, so the landpage's theme switcher works with arrow keys), `GDemux`. (#6)
+5. **Configs:** `dismiss`, `focusin`, `noscroll`, scoped `inert`, and `aria="expanded"`. (#7)
 6. **The Tailwind plugin.**
 7. **Overlay v0.**
 8. **Storybook,** with stories for every part and the tagline and menu demos, then the `0.1.0` release.
@@ -314,3 +314,4 @@ Each step is one PR into `prime`, with a changeset where behavior changes.
 | Q2  | **Document-level inputs** ("a key" in the spec's Input definition): e.g. `trigger="window:keydown"` with a key filter, which would give a bare `<GSwitch>` a real use | When needed  |
 | Q3  | **MElement hooks into edges:** confirm in Phase 3 that "matrix transition timing" works as `holdEdge` participants, not a core change                                 | Phase 3      |
 | Q4  | **Gridmap schematics:** how Gridiv's JSON describes a gridmap's `wires`/`buses` for its `GDevice` (schema lives in Gridiv)                                            | Phase 5      |
+| Q5  | **A dev warning** when a bundled wire is read from outside and above its `GDevice`, where prerendering can't know its starting state                                  | Nice-to-have |
