@@ -34,7 +34,7 @@ GElement is a **standalone React library** in its own public GitHub repo (`aaron
 ├── core/      Circuit store: wires, buses, parts, power & signal state, edges.
 │              Plain TypeScript, no DOM, no React. Fully unit-testable.
 ├── react/     <GCircuit>, <GSwitch/>, <GTriode/>… plus hooks: usePower(wire), useSignal(wire), useEdge(wire)
-└── overlay/   Functional overlay (dev tool, tree-shaken from production builds)
+└── overlay/   Functional overlay (a dev tool anyone can open; loaded only when it's first opened)
 ```
 
 **Real vs virtual parts.** Real (DOM-rendering) and virtual (logic-only) parts are distinguished by a prop, which also carries over if a custom-element tier is ever added (§2a):
@@ -127,12 +127,12 @@ A `<g-switch>` on a PHP page and a `<GSwitch>` in React would drive the same kin
 
 ### Example: the functional overlay
 
-`<GCircuit overlay>` can draw a toggleable SVG layer over the page:
+`<GCircuit>` can draw a toggleable SVG layer over the page. It's on by default:
 
 - **Wires** are lines between the bounding boxes of every input, part, and receiver on a wire. Powered wires glow, and the current signal value is printed on the wire.
 - **Virtual parts** float as small chip icons near their first connected element.
 - **Coloring** uses the **spinel** debug role from the brand palette.
-- **Toggling:** the overlay is toggled with a hidden key chord (and later by a spinel debug block). It's tree-shaken out of production builds unless explicitly enabled.
+- **Toggling:** the overlay is toggled with a key chord (`Alt+Shift+G`; later also by a spinel debug block). Like the browser's dev tools, it works on any site, production included, and its code loads only on the first press. `overlay={false}` turns it off, and `overlay={{ chord }}` picks another chord.
 
 ## 5. MElement (the land)
 

@@ -25,16 +25,16 @@ Settled with Aaron on 2026-11-12. Items marked **(spec)** change SPEC.md, which 
 
 **Proposed defaults (my calls; override any of these in review):**
 
-| #   | Proposal                                                                                                                                                                                                                                                                                                                                                                                |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P1  | **Trigger arity picks latch or driver.** A single event (`click`) does the part's latching action. A pair (`mouseleave\|mouseenter`) drives momentarily: the on-event asserts a driver, and the off-event releases it. This one rule covers toggles, hover menus, and the tagline.                                                                                                      |
-| P2  | **`circuit.power(wire, false)` trips the wire** (also `circuit.trip(wire)`). It clears the latch _and_ cuts active drivers until they're re-asserted. That's what `dismiss` and bus exclusion need: Escape closes a hover menu even while the pointer is still over it.                                                                                                                 |
-| P3  | **Signals are `string \| null`.** They project to `data-g-signal` and `g-signal-[…]:`, and stay JSON-safe for gridmap content. An index is written as `"2"`.                                                                                                                                                                                                                            |
-| P4  | **Part hooks are prefixed `useG*`** (`useGSwitch`, `useGRotary`, `useGSwitchboard`, `useGHold`) so they never collide with the reader hooks `usePower`, `useSignal`, and `useEdge`.                                                                                                                                                                                                     |
-| P5  | **The library ships no animation presets.** `GDemux` drops the spec example's `transition="rise-fade"`, and the tagline's rise-and-fade is styled in the landpage with `g-rising:` / `g-falling:` classes. This keeps QElement's "unopinionated" rule.                                                                                                                                  |
-| P6  | **The overlay is a separate entry** (`@styleeyes/g-element/overlay` → `<GOverlay />`), which the app includes behind its own dev flag. That's the only reliable way to keep it out of production bundles, and it replaces `<GCircuit overlay>`. Its color is a CSS variable, `--g-overlay-color`, which the landpage sets to spinel, because the library knows nothing about the brand. |
-| P7  | **Interrupted edges reverse immediately** (`rising → falling`). There is no lockout like `q-dialog`'s. CSS transitions reverse naturally from wherever they are. MElement can add a lockout if the matrix needs one.                                                                                                                                                                    |
-| P8  | **Hooks outside `<GCircuit>` throw.** There's no implicit global store, because prerendering needs a fresh circuit per render.                                                                                                                                                                                                                                                          |
+| #   | Proposal                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1  | **Trigger arity picks latch or driver.** A single event (`click`) does the part's latching action. A pair (`mouseleave\|mouseenter`) drives momentarily: the on-event asserts a driver, and the off-event releases it. This one rule covers toggles, hover menus, and the tagline.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| P2  | **`circuit.power(wire, false)` trips the wire** (also `circuit.trip(wire)`). It clears the latch _and_ cuts active drivers until they're re-asserted. That's what `dismiss` and bus exclusion need: Escape closes a hover menu even while the pointer is still over it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| P3  | **Signals are `string \| null`.** They project to `data-g-signal` and `g-signal-[…]:`, and stay JSON-safe for gridmap content. An index is written as `"2"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| P4  | **Part hooks are prefixed `useG*`** (`useGSwitch`, `useGRotary`, `useGSwitchboard`, `useGHold`) so they never collide with the reader hooks `usePower`, `useSignal`, and `useEdge`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| P5  | **The library ships no animation presets.** `GDemux` drops the spec example's `transition="rise-fade"`, and the tagline's rise-and-fade is styled in the landpage with `g-rising:` / `g-falling:` classes. This keeps QElement's "unopinionated" rule.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| P6  | **The overlay is on by default, everywhere, and loaded on demand.** Like the browser's dev tools, anyone can open it on any site built with GElement, production included, to see the circuit at work: `<GCircuit>` listens for a key chord (`Alt+Shift+G`), and the first press loads the overlay with a dynamic `import()`, which app bundlers split into its own chunk, so visitors who never press it never download it. `overlay={false}` removes the listener, for apps that keep their wiring private or want the chord for something else, and `overlay={{ chord }}` changes it. Its color is a CSS variable, `--g-overlay-color`, which the landpage sets to spinel, because the library knows nothing about the brand. Replaces a separate dev-only `./overlay` entry; settled with Aaron on 2026-12-11. **(spec)** |
+| P7  | **Interrupted edges reverse immediately** (`rising → falling`). There is no lockout like `q-dialog`'s. CSS transitions reverse naturally from wherever they are. MElement can add a lockout if the matrix needs one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| P8  | **Hooks outside `<GCircuit>` throw.** There's no implicit global store, because prerendering needs a fresh circuit per render.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ## 2. The wire, precisely
 
@@ -111,6 +111,7 @@ interface Circuit {
 	connect(wirePath: string, c: { kind: 'part' | 'input' | 'receiver'; label: string; element?: unknown }): () => void;
 	connections(wirePath: string): readonly Connection[];
 	probeConnections(probe: (wirePath: string) => void): () => void; // overlay redraws
+	wirePaths(): readonly string[]; // every wire with a connection; the same array until it changes
 }
 
 createCircuit(schematic?: Schematic, env?: { setTimeout; clearTimeout; requestFrame; cancelFrame }): Circuit;
@@ -134,7 +135,7 @@ action  := event                  // latching: the part's primary action
 
 ```
 src/react/
-├── GCircuit.tsx      creates the circuit once (useState) from props: wires, buses, breakpoints
+├── GCircuit.tsx      creates the circuit once (useState) from props: wires, buses, breakpoints; listens for the overlay's chord
 ├── GDevice.tsx       name + wires + buses; installs its schematic during render (SSR) and in an effect (StrictMode re-mount)
 ├── context.ts        the board (circuit, breakpoint media, scroll lock, device installs) + current device path
 ├── hooks.ts          useCircuit, useWire, usePower, useSignal, useEdge, plus internal useScope and useConnections (useSyncExternalStore + getServerSnapshot)
@@ -268,10 +269,18 @@ The rubric for the final set of parts: each [APG pattern](https://www.w3.org/WAI
 - **Values:** read `--breakpoint-*` from `:root` on mount if they're emitted (Tailwind 4 only emits unused theme variables under `@theme static`). Otherwise use Tailwind's defaults (`sm` 40rem … `2xl` 96rem), and `<GCircuit breakpoints>` overrides both. Queries use range syntax: `md` → `(width >= 48rem)`, `max-md` → `(width < 48rem)`.
 - **Variants:** `@plugin "@styleeyes/g-element/tailwind";` registers `g-on`, `g-off`, `g-rising`, `g-falling` (`addVariant`) and `g-signal-[…]` (`matchVariant`), all matching **the element itself**. Tailwind 4 composes them with its own `group-*`, `peer-*`, `in-*`, and `not-*`, so `in-g-on:rotate-180` styles a chevron inside a powered button. The plugin is written in TypeScript and emitted by `tsc`, like the rest of the library, which has no bundler. It imports only types from `tailwindcss`, so the built file loads nothing from it, and `tailwindcss` stays an optional peer dependency. A bundler would only be needed for CSS that must be compiled; a finished stylesheet (a CSS-only variant file, say) can ship as-is through `files` and `exports`.
 
-## 8. Overlay v0 (`@styleeyes/g-element/overlay`)
+## 8. Overlay v0
 
-`<GOverlay chord="Alt+Shift+G" />`, a dev tool (P6):
+`<GCircuit overlay>`, on by default (P6):
 
+```
+src/overlay/
+├── chord.ts         parseChord('Alt+Shift+G'), matchesChord(chord, event), by `event.code`, since Alt changes `event.key` on macOS
+├── layout.ts        connections + their boxes → wire lines, signal labels, virtual-part chips (pure, no DOM)
+└── GOverlay.tsx     the portal, the probes, and rAF-batched measuring (loaded by `react/overlay.tsx` with `lazy`)
+```
+
+- `GCircuit` adds only the chord listener, after hydration. The first press `import()`s `GOverlay` and shows it; later presses toggle it. Nothing renders in a prerender.
 - It uses a portal into `document.body`: one fixed, `pointer-events: none` SVG over the viewport, hidden until the chord toggles it.
 - It reads `circuit.connections()` and `probeAll()`. For each wire, it draws a polyline linking the centers of its connected elements' bounding boxes in DOM order. Powered wires glow, and the signal is printed at the midpoint.
 - Virtual parts (no element) are drawn as chips next to their first connected element.
@@ -280,7 +289,7 @@ The rubric for the final set of parts: each [APG pattern](https://www.w3.org/WAI
 
 ## 9. Package, tooling, tests
 
-- **Exports:** `.` (core + react), `./core`, and `./tailwind`; `./overlay` (step 7) to come. Peers: `react ^19` (optional for `./core`) and `tailwindcss ^4` (optional, for the plugin), and to come, `react-dom` (overlay portal).
+- **Exports:** `.` (core + react), `./core`, and `./tailwind`. The overlay has no entry of its own: `GCircuit` loads it as a separate chunk (P6). Peers: `react ^19` and `react-dom ^19` (the overlay's portal), both optional for `./core`, and `tailwindcss ^4` (optional, for the plugin).
 - **Dev dependencies:** `react-dom`, `@testing-library/react`, `jsdom`, and `tailwindcss` (to compile the plugin's variants in tests) are in. Still to add: Storybook 10 (step 8; Vite builder, dev-only, so the library build stays `tsc`). `@testing-library/user-event` turned out unnecessary: tests use `fireEvent` and real `focus()` calls.
 - **Tests:**
   - `core/`: pure unit tests with an injected `env` (fake clock and frame). They cover every resolution rule in §2, including bus/pullup, trip, sustain-only, release delays, edge generations, and name resolution.
@@ -291,15 +300,15 @@ The rubric for the final set of parts: each [APG pattern](https://www.w3.org/WAI
 
 ## 10. Build order
 
-Each step is one PR into `prime`, with a changeset where behavior changes. Steps 1–5 are merged.
+Each step is one PR into `prime`, with a changeset where behavior changes. Steps 1–6 are merged.
 
 1. **`core`: the wire.** (#3) Latch, drivers, signal resolution, trip, release delays, sustain-only, schematics, buses and pullup, `env` injection, and the core purity lint. Rewrites the scaffold test.
 2. **`core`: edges, names, triggers, scopes, and the registry.** (#4)
 3. **`react`: foundation.** `GCircuit`, `GDevice`, reader hooks, `useReceiver`/`GReceiver`, `settle.ts`, `media.ts`, `listeners.ts`, `Slot`, and prerender tests. (#5)
 4. **Parts:** `GSwitch` (with signals, after the core change in G10), `GHold`, `useGSwitchboard`, `GRotary` (built on it, so the landpage's theme switcher works with arrow keys), `GDemux`. (#6)
 5. **Configs:** `dismiss`, `focusin`, `noscroll`, scoped `inert`, and `aria="expanded"`. (#7)
-6. **The Tailwind plugin.**
-7. **Overlay v0.**
+6. **The Tailwind plugin.** (#8)
+7. **Overlay v0.** The registry's `wirePaths()`, the chord, the layout, `GOverlay`, and `<GCircuit overlay>`.
 8. **Storybook,** with stories for every part and the tagline and menu demos, then the `0.1.0` release.
 
 **Exit (from the landpage plan):** `@styleeyes/g-element@0.1.0` is published, and the tagline demo (verb hover → `GDemux`) works in Storybook with keyboard and reduced-motion support.

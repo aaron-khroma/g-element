@@ -125,8 +125,12 @@ export function receiverElements(connections: readonly Connection[]): Element[] 
 	);
 
 	// Connections are listed in the order they connected, and a panel rendered later can sit
-	// earlier in the page. DOCUMENT_POSITION_FOLLOWING is set when `b` comes after `a`.
-	return elements.sort((a, b) =>
-		a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-	);
+	// earlier in the page.
+	return elements.sort(pageOrder);
+}
+
+/** A sort comparator putting elements in page order. */
+export function pageOrder(a: Element, b: Element): number {
+	// DOCUMENT_POSITION_FOLLOWING is set when `b` comes after `a`.
+	return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 }

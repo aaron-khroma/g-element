@@ -9,6 +9,7 @@ import {
 import { createScrollLock } from './configs/noscroll.js';
 import { BoardContext, type Board } from './context.js';
 import { createMedia, resolveBreakpoints } from './media.js';
+import { DEFAULT_CHORD, OverlayToggle, type OverlayOptions } from './overlay.js';
 
 export interface GCircuitProps {
 	/** Wires' starting states: `{ menu: { powered: true }, theme: { powered: true, signal: 'auto' } }`. */
@@ -17,6 +18,12 @@ export interface GCircuitProps {
 	readonly buses?: Readonly<Record<string, BusSpec>>;
 	/** Breakpoint widths, over Tailwind's defaults and the page's `--breakpoint-*` variables. */
 	readonly breakpoints?: Breakpoints;
+	/**
+	 * The overlay that draws the circuit over the page, opened with a key chord (`Alt+Shift+G`) on
+	 * any page, production included. Its code loads on the first press. `false` turns it off, for
+	 * apps that keep their wiring private or use the chord for something else.
+	 */
+	readonly overlay?: boolean | OverlayOptions;
 	readonly children?: ReactNode;
 }
 
@@ -25,7 +32,13 @@ export interface GCircuitProps {
  * prerendered HTML already shows every starting state. Later changes to these props are ignored:
  * they're starting states, not controls. Give the `GCircuit` a new `key` to start over.
  */
-export function GCircuit({ wires, buses, breakpoints, children }: GCircuitProps): ReactNode {
+export function GCircuit({
+	wires,
+	buses,
+	breakpoints,
+	overlay = true,
+	children,
+}: GCircuitProps): ReactNode {
 	// Built in the first render, not in an effect, because a prerender never runs effects. The lazy
 	// initializer runs once, so later renders don't build (and throw away) another circuit.
 	const [board] = useState(() =>
@@ -37,7 +50,14 @@ export function GCircuit({ wires, buses, breakpoints, children }: GCircuitProps)
 			breakpoints,
 		),
 	);
-	return <BoardContext value={board}>{children}</BoardContext>;
+	return (
+		<BoardContext value={board}>
+			{children}
+			{overlay !== false && (
+				<OverlayToggle chord={(overlay === true ? undefined : overlay.chord) ?? DEFAULT_CHORD} />
+			)}
+		</BoardContext>
+	);
 }
 
 function createBoard(schematic: Schematic, breakpoints: Breakpoints | undefined): Board {

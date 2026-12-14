@@ -57,14 +57,18 @@
 		"changeset": "changeset",
 		"release": "npm run build && changeset publish",
 		"prepublishOnly": "npm run build",
-		"smoke": "node -e \"await import('./dist/index.js'); const { default: plugin } = await import('./dist/tailwind/index.js'); if (typeof plugin.handler !== 'function') throw new Error('no plugin handler');\""
+		"smoke": "node -e \"await import('./dist/index.js'); const { default: plugin } = await import('./dist/tailwind/index.js'); if (typeof plugin.handler !== 'function') throw new Error('no plugin handler'); const { GOverlay } = await import('./dist/overlay/GOverlay.js'); if (typeof GOverlay !== 'function') throw new Error('no overlay');\""
 	},
 	"peerDependencies": {
 		"react": "^19.0.0",
+		"react-dom": "^19.0.0",
 		"tailwindcss": "^4.0.0"
 	},
 	"peerDependenciesMeta": {
 		"react": {
+			"optional": true
+		},
+		"react-dom": {
 			"optional": true
 		},
 		"tailwindcss": {

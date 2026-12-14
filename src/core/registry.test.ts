@@ -42,6 +42,23 @@ describe('registry', () => {
 		expect(probe).toHaveBeenCalledTimes(2);
 	});
 
+	it('lists the wires that have connections, the same array until one is added or removed', () => {
+		const registry = createRegistry();
+		expect(registry.wirePaths()).toEqual([]);
+		const nav = registry.connect('menu', { kind: 'receiver', label: 'nav' });
+		const button = registry.connect('menu', { kind: 'input', label: 'Menu button' });
+		registry.connect('theme', { kind: 'part', label: 'GRotary' });
+		const both = registry.wirePaths();
+		expect(both).toEqual(['menu', 'theme']);
+		expect(Object.isFrozen(both)).toBe(true);
+
+		// Another connection on a listed wire keeps the array; losing a wire's last one replaces it.
+		nav();
+		expect(registry.wirePaths()).toBe(both);
+		button();
+		expect(registry.wirePaths()).toEqual(['theme']);
+	});
+
 	it('comes with every circuit, separate from wire probes', () => {
 		const circuit = createCircuit();
 		const wireProbe = vi.fn();

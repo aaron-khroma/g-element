@@ -22,7 +22,7 @@
 | `@styleeyes/g-element/core`: the framework-free circuit store | Built, for v0.1 |
 | React parts, hooks, and configs                               | Built, for v0.1 |
 | `@styleeyes/g-element/tailwind`: Tailwind CSS variants        | Built, for v0.1 |
-| Functional overlay (dev tool)                                 | Planned (v0.1)  |
+| Functional overlay (dev tool)                                 | Built, for v0.1 |
 
 ## Install
 
@@ -48,6 +48,17 @@ Receivers show their wire's state in `data-g-power`, `data-g-edge`, and `data-g-
 They combine with Tailwind's own variants: `group-g-on:` and `peer-g-on:` follow a marked ancestor or sibling, `in-g-on:` any ancestor, `has-g-on:` a descendant, and `not-g-on:` inverts. Edge variants win over power variants for the same property, so `g-on:duration-150 g-rising:duration-300` is slower on the way in.
 
 `tailwindcss` is an optional peer dependency; the rest of the library doesn't need it.
+
+## Seeing the circuit
+
+Press **Alt+Shift+G** (Option+Shift+G on a Mac) on any page built with GElement to draw its circuit over the page: each wire as a line through the elements connected to it, glowing while powered, with its name and signal. Press it again to close it. Its code loads only on the first press, so it costs visitors nothing until then.
+
+```tsx
+<GCircuit overlay={{ chord: 'Ctrl+Alt+F2' }}>…</GCircuit> // another chord
+<GCircuit overlay={false}>…</GCircuit>               // turned off
+```
+
+Set `--g-overlay-color` in your CSS to change its color.
 
 ## Development
 
