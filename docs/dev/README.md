@@ -12,6 +12,7 @@ What GElement _is_ and how its API is designed lives in [SPEC.md](../SPEC.md); s
 | [Triggers, scopes, and wire paths](triggers-scopes-names.md) | The parsers behind `trigger="…"`, breakpoint scopes, and wire paths                                 |
 | [The React layer](react-layer.md)                            | `<GCircuit>`, `<GDevice>`, reader hooks, receivers, the parts, configs, prerendering, and hydration |
 | [The Tailwind plugin](tailwind.md)                           | How Tailwind CSS 4 loads the plugin, `addVariant` and `matchVariant`, and how the variants compose  |
+| [The overlay](overlay.md)                                    | The key chord, loading on demand with `lazy`, measuring the page, and the layout math               |
 | [Publishing to npm](publishing.md)                           | ESM output, the `exports` map, Changesets, release PRs, Trusted Publishing                          |
 
 Add a guide when a system gets big enough to need a walkthrough, and link it from the map below.
@@ -23,9 +24,11 @@ g-element/
 ├── src/                      The library's TypeScript source
 │   ├── index.ts              Root entry point: re-exports everything public
 │   ├── tailwind/             The `@styleeyes/g-element/tailwind` entry point: Tailwind CSS variants
+│   ├── overlay/              The overlay's chord, layout, and drawing; GCircuit loads the drawing as its own chunk
 │   ├── react/                React components and hooks over the circuit store
 │   │   ├── index.ts          Everything public from the React layer
 │   │   ├── GCircuit.tsx      Provides one circuit per tree, built from its schematic
+│   │   ├── overlay.tsx       Opens the overlay with a key chord, loading it on the first press
 │   │   ├── context.ts        The board and device contexts; useBoard requires a <GCircuit>
 │   │   ├── GDevice.tsx       Devices: bundled wires with their own schematic
 │   │   ├── hooks.ts          usePower, useSignal, useEdge, useWire, useCircuit
@@ -58,8 +61,6 @@ g-element/
 └── tsconfig*.json, *.config.*  TypeScript, Vitest, ESLint, Prettier
 ```
 
-The overlay (`src/overlay/`, a dev tool with its own entry point) arrives with v0.1; see [SPEC.md §2](../SPEC.md#2-architecture) and [PLAN.md](../PLAN.md).
-
 ### The React layer: `src/react/`
 
 Components and hooks over the circuit store, and the parts built on them. Concepts: context, `useState` initializers, `useSyncExternalStore`, `useId`, layout effects, ref callbacks with cleanup, `asChild` slots, prerendering, and hydration. The parts add compound components, roving tabindex, WAI-ARIA roles and states, adjusting state during render, and measuring with `ResizeObserver`. The configs add focus management, `focusout` and Escape handling across nested panels, and a page-wide scroll lock.
@@ -75,8 +76,13 @@ What other projects can import is decided in `package.json`, not by which files 
 - **`"sideEffects": false`** promises bundlers that importing a file does nothing on its own, so they can drop ("tree-shake") any part an app doesn't use.
   Docs: [Tree shaking](https://webpack.js.org/guides/tree-shaking/)
 - **`files`** decides what goes into the npm package: `dist`, plus `src` (minus tests), so the published declaration maps can take an editor's "go to definition" straight to the TypeScript source.
-- **`peerDependencies`** names React as a dependency the _host app_ provides, so an app never ends up with two Reacts. It's marked optional because `core/` doesn't need React at all. `tailwindcss` is an optional peer too, needed only by `./tailwind`.
+- **`peerDependencies`** names React as a dependency the _host app_ provides, so an app never ends up with two Reacts. It's marked optional because `core/` doesn't need React at all. `react-dom` is a peer for the overlay's portal, optional for the same reason, and `tailwindcss` is an optional peer needed only by `./tailwind`.
   Docs: [package.json](https://docs.npmjs.com/cli/v11/configuring-npm/package-json)
+
+### The overlay: `src/overlay/`, `src/react/overlay.tsx`
+
+Draws the circuit over the page, opened by anyone with a key chord. Concepts: code splitting with `React.lazy`, dynamic `import()`, and `<Suspense>`; `KeyboardEvent.code` versus `key`; portals; `getBoundingClientRect()` and fixed positioning; batching measurements into one animation frame; capturing events that don't bubble; and SVG drawing.
+Guide: [The overlay](overlay.md)
 
 ### The Tailwind plugin: `src/tailwind/`
 
@@ -111,7 +117,7 @@ Docs: [Vitest guide](https://vitest.dev/guide/), [config](https://vitest.dev/con
 
 ### Quality checks: `npm run check`
 
-`check` runs, in order: typecheck, lint (ESLint, then Prettier's formatting check), tests, build, and **smoke**. Smoke imports the built `dist/index.js` and `dist/tailwind/index.js` with plain Node, which catches a package that compiles but can't actually load.
+`check` runs, in order: typecheck, lint (ESLint, then Prettier's formatting check), tests, build, and **smoke**. Smoke imports the built `dist/index.js`, `dist/tailwind/index.js`, and the overlay's lazily loaded `dist/overlay/GOverlay.js` with plain Node, which catches a package that compiles but can't actually load.
 
 - **ESLint** uses `typescript-eslint`'s strict rules and React's rules of hooks, in a flat config (`eslint.config.js`). Docs: [Configuration files](https://eslint.org/docs/latest/use/configure/configuration-files)
 - **Prettier** owns formatting (tabs, single quotes, 100 columns). Docs: [Prettier](https://prettier.io/docs/)

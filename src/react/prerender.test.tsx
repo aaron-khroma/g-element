@@ -83,4 +83,19 @@ describe('prerendering', () => {
 		expect(prerender(tree).attribute('menu', 'data-g-power')).toBe('off');
 		expect(prerender(tree).attribute('menu', 'data-g-power')).toBe('off');
 	});
+
+	it('adds nothing to the HTML for the overlay', () => {
+		const html = renderToString(
+			<GCircuit>
+				<Panel wire="menu" />
+			</GCircuit>,
+		);
+		expect(html).toBe(
+			renderToString(
+				<GCircuit overlay={false}>
+					<Panel wire="menu" />
+				</GCircuit>,
+			),
+		);
+	});
 });

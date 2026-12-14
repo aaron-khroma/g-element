@@ -257,7 +257,7 @@ Each `Wire` keeps four fields for this:
 
 [`registry.ts`](../../src/core/registry.ts) records what is connected to each wire: parts, inputs, and receivers, each with a `label` and, in the browser, its element. Every circuit includes one, so `circuit.connect(wire, connection)` returns a function that disconnects it, and `circuit.connections(wire)` lists them.
 
-It's kept apart from wire probes on purpose. Components connect when they mount, and if that counted as a wire change, every reader of the wire would re-render on every mount. Instead, `probeConnections` tells the overlay when the wiring changes. `connections` returns the same frozen array until that wire's connections change, so it's safe to use as a React snapshot too.
+It's kept apart from wire probes on purpose. Components connect when they mount, and if that counted as a wire change, every reader of the wire would re-render on every mount. Instead, `probeConnections` tells the overlay when the wiring changes. `connections` returns the same frozen array until that wire's connections change, so it's safe to use as a React snapshot too. `wirePaths()` lists every wire with at least one connection, for the overlay to walk, and it's stable the same way: the array is rebuilt only when a wire gains its first connection or loses its last.
 
 ## Timers and frames: `env`
 
