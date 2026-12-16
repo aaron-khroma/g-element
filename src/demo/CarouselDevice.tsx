@@ -3,9 +3,9 @@ import { Device } from './Device.js';
 import { pill } from './styles.js';
 
 const SLIDES = [
-	{ signal: 'dawn', title: 'Amanda Uriostegui', color: 'from-amber-200 to-amber-400' },
-	{ signal: 'noon', title: 'Aaron Clement', color: 'from-sapphire-200 to-sapphire-400' },
-	{ signal: 'dusk', title: 'Tim Hargrove', color: 'from-spinel-200 to-spinel-400' },
+	{ signal: 'amanda', title: 'Amanda', color: 'from-amber-200 to-amber-400' },
+	{ signal: 'aaron', title: 'Aaron', color: 'from-sapphire-200 to-sapphire-400' },
+	{ signal: 'tim', title: 'Tim', color: 'from-spinel-200 to-spinel-400' },
 ];
 
 /** A rotary's previous and next inputs, stepping a demux of slides that pass through each other. */
@@ -15,7 +15,7 @@ export function CarouselDevice() {
 			name="carousel"
 			label="Stepper"
 			pattern="Carousel"
-			wires={{ slide: { powered: true, signal: 'dawn' } }}
+			wires={{ slide: { powered: true, signal: 'amanda' } }}
 		>
 			<Slides />
 		</Device>
@@ -30,7 +30,7 @@ function Slides() {
 	return (
 		<section
 			aria-roledescription="carousel"
-			aria-label="Times of day"
+			aria-label="The founders of Style Eyes Creative"
 			className="flex grow flex-col gap-3"
 		>
 			<div className="flex items-center gap-2">
