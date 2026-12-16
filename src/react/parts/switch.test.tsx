@@ -55,6 +55,13 @@ describe('GSwitch', () => {
 		expect(html).toContain('data-g-power="on"');
 	});
 
+	it('says nothing about its state with aria="none", even when it can be dismissed', () => {
+		const { input } = renderSwitch({ aria: 'none', dismiss: true });
+		fireEvent.click(input);
+		expect(input.getAttribute('data-g-power')).toBe('on');
+		expect(input.getAttributeNames().filter((name) => name.startsWith('aria-'))).toEqual([]);
+	});
+
 	it('reports an on/off switch with aria="switch"', () => {
 		const { input } = renderSwitch({ aria: 'switch' });
 		expect(input.getAttribute('role')).toBe('switch');
