@@ -28,7 +28,7 @@ Node loads ES modules by exact path: `import './core'` fails, because there's no
 GElement's very first publish had exactly this bug: its `dist/index.js` said `export * from './core'`, which worked in Vite's dev server but crashed a Node build that imported the package. The fix had two parts:
 
 - **`"module": "NodeNext"`** in `tsconfig.json` makes TypeScript require relative imports to name the file the way Node will: `from './core/index.js'`, even though the source file is `.ts`. TypeScript maps `.js` back to `.ts` while checking, and leaves the import text untouched in the output.
-- **The `smoke` script** (the last step of `npm run check`) loads the built package with plain Node, the root entry, the Tailwind plugin, and the overlay's lazily loaded module, so this kind of break fails before it ships.
+- **The `smoke` script** (the last step of `npm run check`) loads the built package with plain Node, the root entry, the Tailwind plugin, the overlay's lazily loaded module, and the demo devices, so this kind of break fails before it ships.
 
 Docs: [ES modules in Node](https://nodejs.org/api/esm.html), [TypeScript modules reference](https://www.typescriptlang.org/docs/handbook/modules/reference.html)
 

@@ -23,3 +23,16 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  stories:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npm run test:stories
+      - run: npm run build-storybook

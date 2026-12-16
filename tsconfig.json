@@ -12,7 +12,11 @@
 		"verbatimModuleSyntax": true,
 		"isolatedModules": true,
 		"skipLibCheck": true,
-		"types": ["vitest/globals"]
+		"types": ["vitest/globals", "vite/client"],
+		"paths": {
+			"@styleeyes/g-element": ["./src/index.ts"],
+			"@styleeyes/g-element/*": ["./src/*/index.ts"]
+		}
 	},
-	"include": ["src", "*.config.ts", "*.config.js"]
+	"include": ["src", "stories", ".storybook", "*.config.ts", "*.config.js"]
 }

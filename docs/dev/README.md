@@ -12,6 +12,7 @@ What GElement _is_ and how its API is designed lives in [SPEC.md](../SPEC.md); s
 | [Triggers, scopes, and wire paths](triggers-scopes-names.md) | The parsers behind `trigger="…"`, breakpoint scopes, and wire paths                                 |
 | [The React layer](react-layer.md)                            | `<GCircuit>`, `<GDevice>`, reader hooks, receivers, the parts, configs, prerendering, and hydration |
 | [The Tailwind plugin](tailwind.md)                           | How Tailwind CSS 4 loads the plugin, `addVariant` and `matchVariant`, and how the variants compose  |
+| [Storybook and the demo devices](storybook.md)               | The demo devices and using them on a site, stories as browser tests, and the demo page's grid       |
 | [The overlay](overlay.md)                                    | The key chord, loading on demand with `lazy`, measuring the page, and the layout math               |
 | [Publishing to npm](publishing.md)                           | ESM output, the `exports` map, Changesets, release PRs, Trusted Publishing                          |
 
@@ -25,6 +26,7 @@ g-element/
 │   ├── index.ts              Root entry point: re-exports everything public
 │   ├── tailwind/             The `@styleeyes/g-element/tailwind` entry point: Tailwind CSS variants
 │   ├── overlay/              The overlay's chord, layout, and drawing; GCircuit loads the drawing as its own chunk
+│   ├── demo/                 The `@styleeyes/g-element/demo` entry point: a styled device for each WAI-ARIA pattern
 │   ├── react/                React components and hooks over the circuit store
 │   │   ├── index.ts          Everything public from the React layer
 │   │   ├── GCircuit.tsx      Provides one circuit per tree, built from its schematic
@@ -54,6 +56,8 @@ g-element/
 │       ├── scope.ts          parseScope(): breakpoint scope → media query
 │       ├── trigger.ts        parseTrigger(): trigger strings → entries
 │       └── *.test.ts         Unit tests, beside the file they test (React's: *.test.tsx)
+├── stories/                  The Storybook: each demo device alone, and a page that holds them all
+├── .storybook/               Its config: addons, the source alias, and the day and night switch
 ├── dist/                     Build output (git-ignored): .js, .d.ts, and source maps
 ├── docs/                     SPEC.md (the design), PLAN.md (the build plan), and this guide
 ├── .changeset/               Changesets config, plus pending release notes
@@ -70,7 +74,7 @@ Guide: [The React layer](react-layer.md)
 
 What other projects can import is decided in `package.json`, not by which files exist.
 
-- **The `exports` map** lists every entry point: `.` (the package root, from `src/index.ts`), `./core`, and `./tailwind`. Anything not listed can't be imported, which keeps internal files private. Inside each entry, `types` comes first so TypeScript finds the `.d.ts` before the JavaScript.
+- **The `exports` map** lists every entry point: `.` (the package root, from `src/index.ts`), `./core`, `./tailwind`, and `./demo`. Anything not listed can't be imported, which keeps internal files private. Inside each entry, `types` comes first so TypeScript finds the `.d.ts` before the JavaScript.
   Docs: [Package entry points](https://nodejs.org/api/packages.html)
 - **`"type": "module"`** makes every `.js` file an ES module (`import`/`export`), not CommonJS (`require`).
 - **`"sideEffects": false`** promises bundlers that importing a file does nothing on its own, so they can drop ("tree-shake") any part an app doesn't use.
@@ -83,6 +87,11 @@ What other projects can import is decided in `package.json`, not by which files 
 
 Draws the circuit over the page, opened by anyone with a key chord. Concepts: code splitting with `React.lazy`, dynamic `import()`, and `<Suspense>`; `KeyboardEvent.code` versus `key`; portals; `getBoundingClientRect()` and fixed positioning; batching measurements into one animation frame; capturing events that don't bubble; and SVG drawing.
 Guide: [The overlay](overlay.md)
+
+### The demo devices: `src/demo/`, `stories/`
+
+A styled device for each WAI-ARIA pattern, shipped as `./demo` for showcase sites and shown in Storybook, where each story is also a browser test. Concepts: Component Story Format, decorators and parameters, `play` functions with Testing Library queries and `userEvent`, accessibility checks with axe, Vitest's browser mode, and a grid laid out with container queries.
+Guide: [Storybook and the demo devices](storybook.md)
 
 ### The Tailwind plugin: `src/tailwind/`
 
@@ -106,7 +115,7 @@ Guide: [The circuit store](circuit-store.md)
 
 ### Tests: `*.test.ts`, `vitest.config.ts`
 
-- **Vitest** runs the tests in `src/**/*.test.ts`, next to the code they test.
+- **Vitest** runs the tests in `src/**/*.test.ts`, next to the code they test. That's its `unit` project. A second, `stories`, runs every story in a real browser (`npm run test:stories`); see [Storybook](storybook.md#stories-as-tests).
 - **`globals: true`** makes `describe`, `it`, `expect`, and `vi` available without importing them; `"types": ["vitest/globals"]` in `tsconfig.json` tells TypeScript about them.
 - **`environment: 'jsdom'`** gives tests a simulated browser DOM. It lays nothing out and runs no CSS transitions, so tests stand in for what it lacks: `vi.stubGlobal` for a missing global like `ResizeObserver`, and `vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get')` for layout sizes, both undone in `afterEach`. See [`demux.test.tsx`](../../src/react/parts/demux.test.tsx).
 - **React Testing Library** renders components into that DOM (`render`, `renderHook`), and `act()` makes React finish every update before the test looks. Docs: [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/), [`act`](https://react.dev/reference/react/act)
@@ -124,6 +133,6 @@ Docs: [Vitest guide](https://vitest.dev/guide/), [config](https://vitest.dev/con
 
 ### CI and releases: `.github/workflows/`, `.changeset/`
 
-- **`ci.yml`** runs typecheck, lint, tests, and build on every pull request and every push to `prime`. `prime` requires it to pass.
+- **`ci.yml`** runs typecheck, lint, tests, and build on every pull request and every push to `prime`, which requires them to pass. A second job runs the stories in Chromium and builds the Storybook.
 - **`release.yml`** and **Changesets** turn merged changes into npm releases.
   Guide: [Publishing to npm](publishing.md)
