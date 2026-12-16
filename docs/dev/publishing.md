@@ -63,6 +63,10 @@ Commit it with the PR. Changes that don't affect the published package (docs, CI
 - **There are changesets in `.changeset/`:** it runs `changeset version` on a branch and opens (or updates) a PR titled `chore: release`, Changesets' "Version Packages" PR. That PR applies the pending changesets: it bumps `version` in `package.json`, writes the summaries into `CHANGELOG.md`, and deletes the changeset files. Nothing is published yet; the PR just shows what the next release will be, and keeps updating as more changes merge.
 - **There are none** (which is the case right after the release PR merges): it runs `npm run release`, which builds and runs `changeset publish`. That publishes any version not yet on npm, tags it in git, and creates a GitHub release.
 
+The action's major version has to match the Changesets CLI's: action v2 goes with CLI v3. A mismatched pair still publishes, but the action can't tell that it did, so the tag and the GitHub release never appear.
+
+Opening the PR also needs a repo setting: **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**.
+
 Docs: [Versioning and publishing](https://changesets.dev/guide/versioning-and-publishing), [Automating Changesets](https://changesets.dev/guide/automating)
 
 ### Why the release PR needs an admin merge
@@ -77,6 +81,23 @@ Docs: [GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github
 
 The workflow never stores an npm password or token. Instead, npm is configured (in the package's settings on npmjs.com, under **Trusted Publisher**) to accept publishes from exactly one place: this GitHub repo's `release.yml` workflow. At publish time, GitHub hands the workflow a short-lived identity token (that's what `permissions: id-token: write` allows), and npm checks it against that setting. There's no long-lived secret that could leak.
 
+The entry on npm must match exactly, capitals included:
+
+| Field                | Value                   |
+| -------------------- | ----------------------- |
+| Organization or user | `aaron-khroma`          |
+| Repository           | `g-element`             |
+| Workflow filename    | `release.yml`           |
+| Environment name     | empty                   |
+| Allowed actions      | `npm publish` turned on |
+
+npm doesn't check an entry when it's saved, and two of its rules are easy to miss:
+
+- **A new entry expires** unless something is published through it within 2 days.
+- **An entry can't be edited.** To change one, delete it and add it again.
+
+When npm doesn't accept the publisher, the release run fails with `E404 Not Found` on the `PUT`, even though the package exists. Fix the entry, then re-run the failed job; it needs no new commit.
+
 `"publishConfig": { "provenance": true }` adds a signed **provenance** statement to each release: a public record of which commit and workflow built it. npm shows it on the package page, so anyone can verify the package came from this repo's source.
 
 Docs: [Trusted publishers](https://docs.npmjs.com/trusted-publishers), [Provenance](https://docs.npmjs.com/generating-provenance-statements)
@@ -86,4 +107,5 @@ Docs: [Trusted publishers](https://docs.npmjs.com/trusted-publishers), [Provenan
 - [ ] Each PR that changes published behavior has a changeset.
 - [ ] `npm run check` passes locally (including `smoke`).
 - [ ] The `chore: release` PR shows the version and changelog you expect.
-- [ ] Merge it (admin bypass), then confirm the new version on npmjs.com, with its provenance badge.
+- [ ] Merge it (admin bypass), then confirm the new version on npmjs.com, with its provenance badge. It can take several minutes to appear after the run succeeds.
+- [ ] The version has a git tag and a GitHub release.

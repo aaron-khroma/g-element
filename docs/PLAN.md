@@ -300,7 +300,7 @@ src/overlay/
 
 ## 10. Build order
 
-Each step is one PR into `prime`, with a changeset where behavior changes. Steps 1–7 are merged.
+Each step is one PR into `prime`, with a changeset where behavior changes. All eight are merged, and `0.1.0` is on npm.
 
 1. **`core`: the wire.** (#3) Latch, drivers, signal resolution, trip, release delays, sustain-only, schematics, buses and pullup, `env` injection, and the core purity lint. Rewrites the scaffold test.
 2. **`core`: edges, names, triggers, scopes, and the registry.** (#4)

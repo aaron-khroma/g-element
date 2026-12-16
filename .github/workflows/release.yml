@@ -26,11 +26,12 @@ jobs:
           cache: npm
           registry-url: https://registry.npmjs.org
       - run: npm ci
-      - uses: changesets/action@v1
+      - uses: changesets/action@v2
         with:
-          version: npx changeset version
-          publish: npm run release
-          commit: 'chore: release'
-          title: 'chore: release'
+          version-script: npx changeset version
+          publish-script: npm run release
+          commit-message: 'chore: release'
+          pr-title: 'chore: release'
+        # For the changelog, which looks up each change's PR.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
