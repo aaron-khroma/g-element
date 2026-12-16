@@ -133,9 +133,9 @@ export const Carousel: Story = {
 	render: () => <CarouselDevice />,
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole('button', { name: 'Previous slide' }));
-		await expect(await canvas.findByRole('group', { name: '3 of 3' })).toHaveTextContent('Dusk');
+		await expect(await canvas.findByRole('group', { name: '3 of 3' })).toHaveTextContent('Tim');
 		await userEvent.click(canvas.getByRole('button', { name: 'Next slide' }));
-		await expect(await canvas.findByRole('group', { name: '1 of 3' })).toHaveTextContent('Dawn');
+		await expect(await canvas.findByRole('group', { name: '1 of 3' })).toHaveTextContent('Amanda');
 		// The slide going out leaves once it has moved away.
 		await waitFor(() => expect(canvas.getAllByRole('group')).toHaveLength(1));
 	},

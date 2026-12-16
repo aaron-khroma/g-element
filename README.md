@@ -80,4 +80,4 @@ npm run test:stories     # each story in a real browser
 
 ## License
 
-[MIT](LICENSE) © Aaron Clement
+[MIT](LICENSE) © 2026 Aaron Clement. GElement is made at Style Eyes Creative.
