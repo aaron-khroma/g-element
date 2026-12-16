@@ -39,9 +39,11 @@ export interface SwitchOptions {
 	/**
 	 * How assistive technology hears the state: a pressed button (the default), an on/off switch, or
 	 * a button that expands what it controls (the default with `dismiss`). `expanded` also points
-	 * `aria-controls` at the wire's receivers that have an `id`, once hydrated.
+	 * `aria-controls` at the wire's receivers that have an `id`, once hydrated. `none` says nothing,
+	 * for an input whose state isn't the point: a link that previews something while hovered (where
+	 * `aria-pressed` isn't allowed), or a tooltip's trigger.
 	 */
-	readonly aria?: 'pressed' | 'switch' | 'expanded';
+	readonly aria?: 'pressed' | 'switch' | 'expanded' | 'none';
 	/**
 	 * Escape in the switch or its wire's receivers turns the wire off and refocuses the switch, and
 	 * focus leaving them all turns it off, as a menu or dialog is dismissed. `true` everywhere, or
@@ -162,13 +164,14 @@ export function useGSwitch(wireName: string, options: SwitchOptions = {}): Switc
 }
 
 function ariaProps(
-	aria: 'pressed' | 'switch' | 'expanded',
+	aria: NonNullable<SwitchOptions['aria']>,
 	pressed: boolean,
 	controls: string,
 ): Pick<
 	SwitchInputProps,
 	'role' | 'aria-checked' | 'aria-pressed' | 'aria-expanded' | 'aria-controls'
 > {
+	if (aria === 'none') return {};
 	if (aria === 'switch') return { role: 'switch', 'aria-checked': pressed };
 	if (aria === 'pressed') return { 'aria-pressed': pressed };
 	return { 'aria-expanded': pressed, ...(controls !== '' && { 'aria-controls': controls }) };
