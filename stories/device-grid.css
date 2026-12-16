@@ -1,0 +1,71 @@
+/*
+ * Gridiv's grid: square cells of a fixed size (84px, 12px apart), and as many columns as fit, from 12
+ * down to 4 in steps of 2. Below 4 columns' width, the cells shrink to fit instead.
+ *
+ * Each device carries its place at every column count (`--at-12` … `--at-4`), so the layout is plain
+ * CSS: it's right in prerendered HTML, with nothing measured in JavaScript. The container is what's
+ * measured, not the window, so the grid fits whatever it's put in.
+ */
+.device-grid-box {
+	container-type: inline-size;
+}
+
+.device-grid {
+	--columns: 4;
+	--gap: 12px;
+	--cell: calc((100cqi - 3 * var(--gap)) / 4);
+
+	display: grid;
+	grid-template-columns: repeat(var(--columns), var(--cell));
+	/* Rows are square too, and only stretch when text is enlarged past what fits. */
+	grid-auto-rows: minmax(var(--cell), auto);
+	gap: var(--gap);
+	justify-content: center;
+}
+
+.device-grid > * {
+	grid-area: var(--at-4);
+	min-width: 0;
+}
+
+@container (width >= 372px) {
+	.device-grid {
+		--cell: 84px;
+	}
+}
+
+@container (width >= 564px) {
+	.device-grid {
+		--columns: 6;
+	}
+	.device-grid > * {
+		grid-area: var(--at-6);
+	}
+}
+
+@container (width >= 756px) {
+	.device-grid {
+		--columns: 8;
+	}
+	.device-grid > * {
+		grid-area: var(--at-8);
+	}
+}
+
+@container (width >= 948px) {
+	.device-grid {
+		--columns: 10;
+	}
+	.device-grid > * {
+		grid-area: var(--at-10);
+	}
+}
+
+@container (width >= 1140px) {
+	.device-grid {
+		--columns: 12;
+	}
+	.device-grid > * {
+		grid-area: var(--at-12);
+	}
+}

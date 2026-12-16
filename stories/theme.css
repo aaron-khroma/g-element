@@ -1,0 +1,125 @@
+/*
+ * The look of the stories: Tailwind CSS 4 with GElement's variants, and the Style Eyes site's fonts,
+ * colors, and day and night themes. None of this ships with the library. The names match the site's
+ * tokens, so a device's classes work in either place.
+ */
+@import 'tailwindcss';
+@plugin '@styleeyes/g-element/tailwind';
+@import '@fontsource/archivo/latin-400.css';
+@import '@fontsource/archivo/latin-400-italic.css';
+@import '@fontsource/archivo/latin-700.css';
+@import '@fontsource/barlow/latin-100.css';
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-700.css';
+
+@theme static {
+	--font-sans: 'Archivo', 'Helvetica', 'Arial', sans-serif;
+	--font-brand: 'Barlow', 'Roboto', 'Tahoma', sans-serif;
+
+	--color-*: initial;
+	--color-neutral-50: #f0f1f2;
+	--color-neutral-100: #e2e4e5;
+	--color-neutral-200: #d5d6d8;
+	--color-neutral-300: #c8c9ca;
+	--color-neutral-400: #b3b4b5;
+	--color-neutral-500: #9e9fa0;
+	--color-neutral-600: #8a8b8c;
+	--color-neutral-700: #6f7072;
+	--color-neutral-800: #555759;
+	--color-neutral-900: #252729;
+	--color-neutral-950: #121518;
+
+	--color-emerald-50: #ecfbf5;
+	--color-emerald-100: #cef7e6;
+	--color-emerald-200: #90efc4;
+	--color-emerald-300: #79dea8;
+	--color-emerald-400: #4ccd7f;
+	--color-emerald-500: #00ae42;
+	--color-emerald-600: #00923b;
+	--color-emerald-700: #007934;
+	--color-emerald-800: #1a5632;
+	--color-emerald-900: #0d3421;
+	--color-emerald-950: #001c12;
+
+	--color-sapphire-50: #f1effe;
+	--color-sapphire-100: #e3e0fe;
+	--color-sapphire-200: #d6d2fd;
+	--color-sapphire-300: #c9c3fd;
+	--color-sapphire-400: #b2a9fc;
+	--color-sapphire-500: #9c8ff7;
+	--color-sapphire-600: #8a7af1;
+	--color-sapphire-700: #6d55e6;
+	--color-sapphire-800: #573ec4;
+	--color-sapphire-900: #271170;
+	--color-sapphire-950: #150547;
+
+	--color-spinel-50: #feecf6;
+	--color-spinel-100: #fcd3ea;
+	--color-spinel-200: #fab9df;
+	--color-spinel-300: #f99dd4;
+	--color-spinel-400: #f77fca;
+	--color-spinel-500: #f55bc1;
+	--color-spinel-600: #d339a3;
+	--color-spinel-700: #a62980;
+	--color-spinel-800: #7b1a5e;
+	--color-spinel-900: #530d3e;
+	--color-spinel-950: #2d0420;
+
+	--color-amber-50: #ffefdd;
+	--color-amber-100: #fedfb7;
+	--color-amber-200: #fecf88;
+	--color-amber-300: #febe39;
+	--color-amber-400: #edb021;
+	--color-amber-500: #c89223;
+	--color-amber-600: #a47521;
+	--color-amber-700: #81591b;
+	--color-amber-800: #5f4014;
+	--color-amber-900: #3e280b;
+	--color-amber-950: #201204;
+
+	/* Roles: what a color is for, not which hue it is. */
+	--color-brand: var(--color-emerald-500);
+	--color-brand-300: var(--color-emerald-300);
+	--color-brand-500: var(--color-emerald-500);
+	--color-brand-950: var(--color-emerald-950);
+	--color-config: var(--color-sapphire-500);
+	--color-config-950: var(--color-sapphire-950);
+	--color-debug: var(--color-spinel-500);
+	--color-debug-950: var(--color-spinel-950);
+	--color-alert: var(--color-amber-400);
+	--color-alert-950: var(--color-amber-950);
+}
+
+@theme inline {
+	--color-surface: var(--theme-surface);
+	--color-upon: var(--theme-upon);
+	--color-upon-muted: var(--theme-upon-muted);
+	--color-edge: var(--theme-edge);
+	--color-brand-upon: var(--theme-brand-upon);
+}
+
+:root {
+	color-scheme: light;
+	--theme-surface: var(--color-neutral-50);
+	--theme-upon: var(--color-neutral-950);
+	--theme-upon-muted: var(--color-neutral-800);
+	--theme-edge: var(--color-neutral-300);
+	--theme-brand-upon: var(--color-emerald-700);
+
+	/* GElement's overlay, in the debug role. */
+	--g-overlay-color: var(--color-debug);
+}
+
+:root[data-theme='night'] {
+	color-scheme: dark;
+	--theme-surface: var(--color-neutral-950);
+	--theme-upon: var(--color-neutral-50);
+	--theme-upon-muted: var(--color-neutral-400);
+	--theme-edge: var(--color-neutral-800);
+	--theme-brand-upon: var(--color-emerald-500);
+}
+
+body {
+	background-color: var(--color-surface);
+	color: var(--color-upon);
+}

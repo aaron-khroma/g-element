@@ -17,12 +17,14 @@
 
 ## Status
 
-| Layer                                                         | State           |
-| ------------------------------------------------------------- | --------------- |
-| `@styleeyes/g-element/core`: the framework-free circuit store | Built, for v0.1 |
-| React parts, hooks, and configs                               | Built, for v0.1 |
-| `@styleeyes/g-element/tailwind`: Tailwind CSS variants        | Built, for v0.1 |
-| Functional overlay (dev tool)                                 | Built, for v0.1 |
+| Layer                                                          | State           |
+| -------------------------------------------------------------- | --------------- |
+| `@styleeyes/g-element/core`: the framework-free circuit store  | Built, for v0.1 |
+| React parts, hooks, and configs                                | Built, for v0.1 |
+| `@styleeyes/g-element/tailwind`: Tailwind CSS variants         | Built, for v0.1 |
+| Functional overlay (dev tool)                                  | Built, for v0.1 |
+| Storybook: a demo device for each WAI-ARIA pattern             | Built, for v0.1 |
+| `@styleeyes/g-element/demo`: those devices, for showcase sites | Built, for v0.1 |
 
 ## Install
 
@@ -66,6 +68,8 @@ Set `--g-overlay-color` in your CSS to change its color.
 nvm use          # Node 26
 npm install
 npm run check    # typecheck, lint, test, build, smoke
+npm run storybook        # every part, styled, at http://localhost:6007
+npm run test:stories     # each story in a real browser
 ```
 
 **How it's built:** the [developer guide](docs/dev/README.md) maps the repo, explains each system and the concepts behind it, and links the official docs.
