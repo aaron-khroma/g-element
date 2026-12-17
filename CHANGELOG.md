@@ -1,5 +1,11 @@
 # @styleeyes/g-element
 
+## 0.1.2
+
+### Patch Changes
+
+- [#14](https://github.com/aaron-khroma/g-element/pull/14) [`2f5df6f`](https://github.com/aaron-khroma/g-element/commit/2f5df6f01bad662ede0200fb72ea09269eb1d1ba) Thanks [@aaron-khroma](https://github.com/aaron-khroma)! - The overlay is now held open by a wire, `g-overlay`, which its chord toggles. Any switch on it opens the overlay too, such as `<GSwitch wire="/g-overlay">` for visitors without a keyboard, and reads as pressed while the overlay is open. `overlay={{ wire }}` picks another wire.
+
 ## 0.1.1
 
 ### Patch Changes
