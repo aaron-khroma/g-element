@@ -14,11 +14,15 @@
 	--power-glow: var(--color-brand);
 
 	/* Glass: a dark tint, soft-lit into a layer of frost. Both must stay translucent. */
-	--pane-frost: color-mix(in oklab, var(--color-neutral-50) 45%, transparent);
-	--pane-frost-nested: color-mix(in oklab, var(--color-neutral-50) 85%, transparent);
-	--pane-tint-from: color-mix(in oklab, var(--color-brand-700) 10%, transparent);
-	--pane-tint-to: color-mix(in oklab, var(--color-brand-800) 22%, transparent);
+	--pane-frost: color-mix(in oklab, var(--color-neutral-50) 70%, transparent);
+	--pane-frost-nested: color-mix(in oklab, var(--color-neutral-50) 92%, transparent);
+	--pane-tint-from: color-mix(in oklab, var(--color-brand-700) 3%, transparent);
+	--pane-tint-to: color-mix(in oklab, var(--color-brand-800) 6%, transparent);
 	--pane-shadow: color-mix(in oklab, var(--color-brand-950) 22%, transparent);
+	/* By day the glass brightens what's behind it, so colors on it can be brighter, and a faint shadow
+	   sets it off from a page as pale as itself. */
+	--pane-brightness: 1.25;
+	--pane-lift: 0 0.125rem 0.75rem color-mix(in oklab, var(--color-brand-950) 12%, transparent);
 	--glow-strength: 55%;
 }
 
@@ -28,6 +32,8 @@
 	--pane-tint-from: color-mix(in oklab, var(--color-brand-900) 45%, transparent);
 	--pane-tint-to: color-mix(in oklab, var(--color-brand-950) 70%, transparent);
 	--pane-shadow: color-mix(in oklab, var(--color-neutral-950) 70%, transparent);
+	--pane-brightness: 1;
+	--pane-lift: none;
 	--glow-strength: 60%;
 }
 
@@ -267,6 +273,7 @@
 	/* So that `absolute` and friends still win. */
 	:where(&) {
 		position: relative;
+		box-shadow: var(--pane-lift);
 	}
 	&::before {
 		content: '';
@@ -277,7 +284,7 @@
 		background:
 			linear-gradient(160deg, var(--pane-tint-from), var(--pane-tint-to)), var(--pane-frost);
 		background-blend-mode: soft-light;
-		backdrop-filter: blur(0.75rem) saturate(1.5);
+		backdrop-filter: blur(0.75rem) saturate(1.5) brightness(var(--pane-brightness));
 	}
 	:where(.pane &) {
 		--pane-frost: var(--pane-frost-nested);

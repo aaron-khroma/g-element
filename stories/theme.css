@@ -131,22 +131,22 @@
 	--theme-edge: var(--color-neutral-300);
 	--theme-brand-upon: var(--color-emerald-700);
 	--theme-strand: var(--color-neutral-900);
-	--theme-brand-unlit: var(--color-emerald-900);
-	--theme-brand-unlit-text: var(--color-emerald-900);
-	--theme-brand-lit: var(--color-emerald-700);
-	--theme-brand-lit-text: var(--color-emerald-800);
-	--theme-alert-unlit: var(--color-amber-900);
-	--theme-alert-unlit-text: var(--color-amber-900);
-	--theme-alert-lit: var(--color-amber-700);
-	--theme-alert-lit-text: var(--color-amber-800);
-	--theme-admin-unlit: var(--color-sapphire-900);
+	--theme-brand-unlit: var(--color-emerald-800);
+	--theme-brand-unlit-text: var(--color-emerald-800);
+	--theme-brand-lit: var(--color-emerald-600);
+	--theme-brand-lit-text: var(--color-emerald-700);
+	--theme-alert-unlit: var(--color-amber-700);
+	--theme-alert-unlit-text: var(--color-amber-800);
+	--theme-alert-lit: var(--color-amber-600);
+	--theme-alert-lit-text: var(--color-amber-700);
+	--theme-admin-unlit: var(--color-sapphire-800);
 	--theme-admin-unlit-text: var(--color-sapphire-900);
 	--theme-admin-lit: var(--color-sapphire-700);
 	--theme-admin-lit-text: var(--color-sapphire-800);
-	--theme-debug-unlit: var(--color-spinel-900);
-	--theme-debug-unlit-text: var(--color-spinel-900);
-	--theme-debug-lit: var(--color-spinel-700);
-	--theme-debug-lit-text: var(--color-spinel-800);
+	--theme-debug-unlit: var(--color-spinel-700);
+	--theme-debug-unlit-text: var(--color-spinel-800);
+	--theme-debug-lit: var(--color-spinel-600);
+	--theme-debug-lit-text: var(--color-spinel-700);
 
 	/* GElement's overlay, in the debug role. */
 	--g-overlay-color: var(--color-debug-lit);
