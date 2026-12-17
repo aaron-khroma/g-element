@@ -1,5 +1,15 @@
 # @styleeyes/g-element
 
+## 0.1.1
+
+### Patch Changes
+
+- [`6ec49ac`](https://github.com/aaron-khroma/g-element/commit/6ec49acf60edf5d83cf54aed8795f35aaf141207) Thanks [@aaron-khroma](https://github.com/aaron-khroma)! - Keep the Alert demo device's button in place when its message appears.
+
+- [`4542679`](https://github.com/aaron-khroma/g-element/commit/4542679c46847027806debc2828dcdcf72086d23) Thanks [@aaron-khroma](https://github.com/aaron-khroma)! - Redraw the demo devices in the Style Eyes site's strand-type design: one-pixel outlines, indicator lights, and panes of glass. They now take their look from utilities the page defines (`strand`, `mote`, `pane`, and others), listed in `src/demo/index.ts`. The library itself is unchanged.
+
+- [`6dc0dc8`](https://github.com/aaron-khroma/g-element/commit/6dc0dc8b5af9c6bead270fd0f77a44dfe453421f) Thanks [@aaron-khroma](https://github.com/aaron-khroma)! - The overlay is drawn in fine one-pixel lines. Each element's outline is dotted and sits just outside its edges, so it no longer covers them, and lights where a wire meets its elements are filled while it's powered.
+
 ## 0.1.0
 
 ### Minor Changes
