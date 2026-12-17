@@ -2,11 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Circuit, Connection } from '../core/index.js';
 import { pageOrder, useCircuit } from '../react/hooks.js';
-import { CHIP_HEIGHT, layoutWire, type Placed, type WireLayout } from './layout.js';
+import { CHIP_HEIGHT, layoutWire, outline, type Placed, type WireLayout } from './layout.js';
 
 /**
- * Draws the circuit over the page: each wire as a line through its elements, glowing while
- * powered, with its name and signal halfway along. `<GCircuit>` loads it the first time its chord
+ * Draws the circuit over the page: each wire as a one-pixel line through its elements, dotted
+ * until it's powered and glowing while it is, with its name and signal halfway along. `<GCircuit>` loads it the first time its chord
  * is pressed and renders it while it's open, so it only measures while it's showing.
  */
 export function GOverlay(): ReactNode {
@@ -77,6 +77,12 @@ export function GOverlay(): ReactNode {
 	);
 }
 
+/** 1px dots, 1px apart, starting half a pixel in so that each one fills a pixel of the screen. */
+const DOTTED = { strokeDasharray: '1 1', strokeDashoffset: -0.5 };
+
+/** The middle of the pixel at `at`, where a 1px line is drawn sharpest. */
+const pixel = (at: number) => Math.floor(at) + 0.5;
+
 function WireDrawing({ wire }: { readonly wire: WireLayout }): ReactNode {
 	const { powered, boxes, points, textAt, chips } = wire;
 
@@ -84,10 +90,9 @@ function WireDrawing({ wire }: { readonly wire: WireLayout }): ReactNode {
 		<g
 			data-wire={wire.wirePath}
 			data-powered={powered ? 'on' : 'off'}
-			opacity={powered ? 1 : 0.55}
 			style={powered ? { filter: 'drop-shadow(0 0 3px currentColor)' } : undefined}
 		>
-			{boxes.map((box, index) => (
+			{boxes.map(outline).map((box, index) => (
 				<rect
 					key={index}
 					x={box.left}
@@ -96,22 +101,29 @@ function WireDrawing({ wire }: { readonly wire: WireLayout }): ReactNode {
 					height={box.height}
 					fill="none"
 					stroke="currentColor"
-					strokeDasharray="2 2"
+					{...DOTTED}
 				/>
 			))}
 
 			{points.length > 1 && (
 				<polyline
-					points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
+					points={points.map(({ x, y }) => `${pixel(x)},${pixel(y)}`).join(' ')}
 					fill="none"
 					stroke="currentColor"
-					strokeWidth={powered ? 2 : 1.5}
 					strokeLinejoin="round"
-					{...(!powered && { strokeDasharray: '4 3' })}
+					{...(!powered && DOTTED)}
 				/>
 			)}
 			{points.map(({ x, y }, index) => (
-				<circle key={index} cx={x} cy={y} r={3} fill="currentColor" />
+				// An indicator light, 6px across: filled while powered, and outlined until then.
+				<circle
+					key={index}
+					cx={pixel(x)}
+					cy={pixel(y)}
+					r={2.5}
+					fill={powered ? 'currentColor' : 'Canvas'}
+					stroke="currentColor"
+				/>
 			))}
 
 			<Label x={textAt.x} y={textAt.y - 6} anchor="middle">
@@ -121,11 +133,10 @@ function WireDrawing({ wire }: { readonly wire: WireLayout }): ReactNode {
 			{chips.map((chip, index) => (
 				<g key={index} data-chip={chip.label}>
 					<rect
-						x={chip.at.x}
-						y={chip.at.y}
+						x={pixel(chip.at.x)}
+						y={pixel(chip.at.y)}
 						width={chip.label.length * 7 + 10}
 						height={CHIP_HEIGHT - 4}
-						rx={3}
 						fill="Canvas"
 						stroke="currentColor"
 					/>

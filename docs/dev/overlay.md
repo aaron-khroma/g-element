@@ -73,7 +73,7 @@ An element that moves without any of these (a CSS animation mid-flight, an image
 
 For one wire, `layoutWire` takes its power, signal, and connections (each with a box, or `null` for a part with no element) and returns:
 
-- **`boxes`**: the visible elements' boxes, outlined with a dashed line. An element with no size (`display: none`, a closed panel) is left out.
+- **`boxes`**: the visible elements' boxes, each surrounded by a dotted line, 1px outside its edges (`outline`). An element with no size (`display: none`, a closed panel) is left out.
 - **`points`**: each box's center, joined in order. That's the wire.
 - **`text`**: the wire path, plus the signal when it carries one: `theme: dark`.
 - **`textAt`**: where the text goes, halfway along the wire **by length**. For three points where the first segment is 30 long and the second 10, halfway is 20 along the first segment, not at the middle point.
@@ -91,4 +91,4 @@ A wire with no visible element returns `null` and isn't drawn.
 | `redraws when a wire changes`                                | the probes are attached                               |
 | `leaves the chord to the page when the page claims it first` | `defaultPrevented`, and the `preventDefault` it calls |
 
-Powered wires are solid and glow (a `drop-shadow` filter in `currentColor`); unpowered ones are dashed and faded. Labels are drawn with a halo in [`Canvas`](https://developer.mozilla.org/en-US/docs/Web/CSS/system-color), the page's background system color, using `paint-order: stroke`, so they read on light and dark pages alike.
+Powered wires are solid and glow (a `drop-shadow` filter in `currentColor`); unpowered ones are dotted. Either way they're 1px wide, with a light at each element that's filled while powered. Dots and lines are placed on whole pixels, so they stay sharp. Labels are drawn with a halo in [`Canvas`](https://developer.mozilla.org/en-US/docs/Web/CSS/system-color), the page's background system color, using `paint-order: stroke`, so they read on light and dark pages alike.
