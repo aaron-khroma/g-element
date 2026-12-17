@@ -1,5 +1,5 @@
 import { GDemux, GOutput, GSwitch, usePower } from '../react/index.js';
-import { Chevron } from './Chevron.js';
+import { Chevron } from './icons.js';
 import { Device } from './Device.js';
 import { bar, fold } from './styles.js';
 
@@ -44,7 +44,7 @@ export function AccordionDevice() {
 function Section({ wire, title, body }: (typeof SECTIONS)[number]) {
 	const open = usePower(wire);
 	return (
-		<div className="border-edge border-t last:border-b">
+		<div className="divider">
 			<h4>
 				<GSwitch
 					wire={wire}
@@ -52,7 +52,7 @@ function Section({ wire, title, body }: (typeof SECTIONS)[number]) {
 					id={`${wire}-header`}
 					// Open, the pullup can't be closed: only opening another section does that.
 					{...(wire === PULLUP && open && { 'aria-disabled': true })}
-					className={`${bar} text-base`}
+					className={bar}
 				>
 					{title}
 					<Chevron />

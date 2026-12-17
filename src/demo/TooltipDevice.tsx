@@ -18,7 +18,7 @@ export function TooltipDevice() {
 					aria="none"
 					dismiss
 					aria-describedby="hold-tip"
-					className="text-brand-upon outline-brand cursor-help rounded-xs font-bold underline decoration-dotted underline-offset-4 focus-visible:outline-2"
+					className="lit strand-focus cursor-help underline underline-offset-4"
 				>
 					sample-and-hold
 				</GSwitch>
@@ -28,7 +28,7 @@ export function TooltipDevice() {
 						wire="tip"
 						id="hold-tip"
 						role="tooltip"
-						className="bg-upon text-surface g-on:visible g-on:translate-y-0 g-on:opacity-100 invisible absolute start-0 bottom-full z-10 mb-2 w-max max-w-full translate-y-1 rounded-sm px-3 py-1.5 opacity-0 transition-all duration-200 motion-reduce:transition-none"
+						className="pane strand g-on:strand-on g-on:visible g-on:translate-y-0 g-on:opacity-100 invisible absolute start-0 bottom-full z-10 mb-2 w-max max-w-full translate-y-1 px-3 py-1.5 opacity-0 transition-all duration-200 motion-reduce:transition-none"
 					>
 						It stays while you’re on it.
 					</GReceiver>

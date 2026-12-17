@@ -1,20 +1,18 @@
 import { GReceiver, GSwitch } from '../react/index.js';
 import { Device } from './Device.js';
-import { pill } from './styles.js';
+import { button, light } from './styles.js';
 
-/** The smallest circuit: a switch, a wire, and a receiver that lights up. */
+/** The smallest circuit, drawn as one: a switch, its wire, and a mote that lights up at the end. */
 export function ToggleDevice() {
 	return (
 		<Device name="toggle" label="Toggle" pattern="Button">
-			<div className="mt-auto flex items-center justify-between gap-2">
-				<GSwitch wire="lamp" className={pill}>
+			<div className="mt-auto flex items-center">
+				<GSwitch wire="lamp" className={button}>
+					<span aria-hidden="true" className={light} />
 					Lamp
 				</GSwitch>
-				<GReceiver
-					wire="lamp"
-					data-testid="lamp"
-					className="border-edge g-on:border-brand g-on:bg-brand g-on:shadow-brand size-10 rounded-full border transition-all duration-500 g-on:shadow-[0_0_1.5rem] motion-reduce:transition-none"
-				/>
+				<GReceiver wire="lamp" className="wire g-on:wire-on" />
+				<GReceiver wire="lamp" data-testid="lamp" className="mote g-on:mote-on" />
 			</div>
 		</Device>
 	);

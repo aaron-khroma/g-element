@@ -1,5 +1,6 @@
 import { GDemux, GSwitch } from '../react/index.js';
 import { Device } from './Device.js';
+import { button, light } from './styles.js';
 
 export interface Verb {
 	readonly verb: string;
@@ -20,9 +21,9 @@ export function TaglineDevice({ verbs = VERBS }: { readonly verbs?: readonly Ver
 		<Device name="tagline" label="Signal" pattern="Hover and focus">
 			<div
 				id="tagline"
-				className="my-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
+				className="my-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5"
 			>
-				<ul className="grid grid-cols-2 gap-2">
+				<ul className="grid grid-cols-2 gap-1.5">
 					{verbs.map(({ verb, word, href }) => (
 						<li key={verb}>
 							<GSwitch
@@ -32,17 +33,15 @@ export function TaglineDevice({ verbs = VERBS }: { readonly verbs?: readonly Ver
 								aria="none"
 								asChild
 							>
-								<a
-									href={href}
-									className="font-brand bg-brand text-brand-950 outline-brand g-on:bg-brand-300 block px-3 py-1 font-bold uppercase transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
-								>
+								<a href={href} className={`${button} uppercase`}>
+									<span aria-hidden="true" className={light} />
 									{verb}
 								</a>
 							</GSwitch>
 						</li>
 					))}
 				</ul>
-				<p className="text-2xl">
+				<p className="type-lead">
 					{/* One steady sentence for screen readers; the changing word is decoration. */}
 					<span className="sr-only">Let us be your eyes for style.</span>
 					<span aria-hidden="true">
@@ -53,7 +52,7 @@ export function TaglineDevice({ verbs = VERBS }: { readonly verbs?: readonly Ver
 							data-testid="word"
 							fallback="style"
 							fit="width"
-							className="text-brand-upon *:g-on:translate-y-0 *:g-on:opacity-100 *:g-falling:-translate-y-3/4 inline-grid w-(--g-fit-width,auto) align-bottom italic transition-[width] duration-300 *:w-max *:translate-y-3/4 *:opacity-0 *:transition *:duration-300 *:[grid-area:1/1] motion-reduce:transition-none motion-reduce:*:transition-none"
+							className="lit *:g-on:translate-y-0 *:g-on:opacity-100 *:g-falling:-translate-y-3/4 inline-grid w-(--g-fit-width,auto) align-bottom italic transition-[width] duration-300 *:w-max *:translate-y-3/4 *:opacity-0 *:transition *:duration-300 *:[grid-area:1/1] motion-reduce:transition-none motion-reduce:*:transition-none"
 						/>
 					</span>
 				</p>

@@ -1,0 +1,321 @@
+/*
+ * The strand-type design the demo devices are drawn in: one-pixel lines for information, and frosted
+ * glass behind them. It belongs to the Style Eyes site, and this is a copy of the site's stylesheet, so
+ * the Storybook shows the devices as the site does. Change it there first, then here.
+ */
+
+:root {
+	/* What power looks like. `power-alert` and friends change it for an element and its children. */
+	--power: var(--color-brand-lit);
+	--power-text: var(--color-brand-lit-text);
+	--power-glow: var(--color-brand);
+
+	/* Glass: a dark tint, soft-lit into a layer of frost. Both must stay translucent. */
+	--pane-frost: color-mix(in oklab, var(--color-neutral-50) 45%, transparent);
+	--pane-frost-nested: color-mix(in oklab, var(--color-neutral-50) 85%, transparent);
+	--pane-tint-from: color-mix(in oklab, var(--color-brand-700) 10%, transparent);
+	--pane-tint-to: color-mix(in oklab, var(--color-brand-800) 22%, transparent);
+	--pane-shadow: color-mix(in oklab, var(--color-brand-950) 22%, transparent);
+	--glow-strength: 55%;
+}
+
+:root[data-theme='night'] {
+	--pane-frost: color-mix(in oklab, var(--color-neutral-900) 45%, transparent);
+	--pane-frost-nested: color-mix(in oklab, var(--color-neutral-950) 85%, transparent);
+	--pane-tint-from: color-mix(in oklab, var(--color-brand-900) 45%, transparent);
+	--pane-tint-to: color-mix(in oklab, var(--color-brand-950) 70%, transparent);
+	--pane-shadow: color-mix(in oklab, var(--color-neutral-950) 70%, transparent);
+	--glow-strength: 60%;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	:root,
+	:root[data-theme='night'] {
+		--pane-frost: var(--color-surface);
+		--pane-frost-nested: var(--color-surface);
+	}
+}
+
+/* ── Strands ─────────────────────────────────────────────────────────────────────────── */
+
+/** Outlines a box that's interactive or emphasized. */
+@utility strand {
+	border-width: 1px;
+	border-style: solid;
+	:where(&) {
+		border-color: var(--color-strand);
+	}
+	transition:
+		color 200ms,
+		border-color 200ms,
+		box-shadow 200ms,
+		text-shadow 200ms;
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+/** Powered: brighter, with light spilling onto the glass on both sides of the line. */
+@utility strand-on {
+	--glow: color-mix(in oklab, var(--power-glow) var(--glow-strength), transparent);
+	border-color: var(--power);
+	box-shadow:
+		0 0 0.75rem var(--glow),
+		inset 0 0 0.75rem color-mix(in oklab, var(--glow) 45%, transparent);
+}
+
+/** Disabled: 1px dashes, 1px apart, in the unpowered color. Drawn as backgrounds, because how
+    `border-style: dotted` spaces its dots is up to each browser. */
+@utility strand-off {
+	--dash: var(--color-strand) 0 1px, transparent 1px 2px;
+	border-color: transparent;
+	box-shadow: none;
+	background-image:
+		repeating-linear-gradient(90deg, var(--dash)), repeating-linear-gradient(90deg, var(--dash)),
+		repeating-linear-gradient(var(--dash)), repeating-linear-gradient(var(--dash));
+	background-origin: border-box;
+	background-position: top, bottom, left, right;
+	background-repeat: no-repeat;
+	background-size:
+		100% 1px,
+		100% 1px,
+		1px 100%,
+		1px 100%;
+	cursor: not-allowed;
+}
+
+/** A strand by itself, running between two things in a row. */
+@utility wire {
+	height: 1px;
+	flex: 1 1 0;
+	:where(&) {
+		background-color: var(--color-strand);
+	}
+	transition:
+		background-color 200ms,
+		box-shadow 200ms;
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+@utility wire-on {
+	background-color: var(--power);
+	box-shadow: 0 0 0.5rem color-mix(in oklab, var(--power-glow) var(--glow-strength), transparent);
+}
+
+@utility wire-off {
+	background: repeating-linear-gradient(90deg, var(--color-strand) 0 1px, transparent 1px 2px);
+}
+
+/** A dotted line along the top, between one text and the next. */
+@utility divider {
+	background: repeating-linear-gradient(90deg, var(--color-strand) 0 1px, transparent 1px 2px) top /
+		100% 1px no-repeat;
+}
+
+/** An indicator light: a 6px circle, outlined until it's powered. The only round thing we draw. */
+@utility mote {
+	display: inline-block;
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-width: 1px;
+	border-style: solid;
+	border-radius: 50%;
+	:where(&) {
+		border-color: var(--color-strand);
+	}
+	transition:
+		background-color 200ms,
+		border-color 200ms,
+		box-shadow 200ms,
+		translate 200ms;
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+@utility mote-on {
+	border-color: var(--power);
+	background-color: var(--power);
+	box-shadow: 0 0 0.625rem 0.125rem
+		color-mix(in oklab, var(--power-glow) var(--glow-strength), transparent);
+}
+
+/** Powered text (and icons, which draw in the text's color). */
+@utility lit {
+	color: var(--power-text);
+	text-shadow: 0 0 0.75rem color-mix(in oklab, var(--power-glow) var(--glow-strength), transparent);
+}
+
+/** Keyboard focus: a second strand around the first, in the text's color, so it can't be mistaken
+    for power. */
+@utility strand-focus {
+	&:focus-visible {
+		outline: 1px solid var(--color-upon);
+		outline-offset: 3px;
+	}
+}
+
+/** An icon: strand-width lines at any size, and no fills. Goes on the `<svg>`. */
+@utility icon {
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1px;
+	& * {
+		vector-effect: non-scaling-stroke;
+	}
+}
+
+/** Power in another role's color. */
+@utility power-alert {
+	--power: var(--color-alert-lit);
+	--power-text: var(--color-alert-lit-text);
+	--power-glow: var(--color-alert);
+}
+@utility power-admin {
+	--power: var(--color-admin-lit);
+	--power-text: var(--color-admin-lit-text);
+	--power-glow: var(--color-admin);
+}
+@utility power-debug {
+	--power: var(--color-debug-lit);
+	--power-text: var(--color-debug-lit-text);
+	--power-glow: var(--color-debug);
+}
+
+/* ── Type ────────────────────────────────────────────────────────────────────────────────
+ * Each size takes the weight whose stems come out nearest 1px wide. Stems measured from the fonts,
+ * in em: Barlow 100 .030, 200 .039, 300 .053, 400 .071; Archivo 200 .058, 300 .072, 400 .088. */
+
+/** Names and page titles: 30px × .030 = 0.9px. */
+@utility type-title {
+	font-family: var(--font-brand);
+	font-size: 1.875rem;
+	font-weight: 100;
+	line-height: 2rem;
+	text-transform: uppercase;
+}
+/** A leading sentence or a section's heading: 24px × .039 = 0.94px. */
+@utility type-lead {
+	font-family: var(--font-brand);
+	font-size: 1.5rem;
+	font-weight: 200;
+	line-height: 2rem;
+}
+/** Headings inside a pane: 18px × .053 = 0.95px. */
+@utility type-heading {
+	font-family: var(--font-brand);
+	font-size: 1.125rem;
+	font-weight: 300;
+	line-height: 1.5rem;
+}
+/** Buttons and other controls: 14px × .071 = 0.99px. */
+@utility type-label {
+	font-family: var(--font-brand);
+	font-size: 0.875rem;
+	font-weight: 400;
+	line-height: 1.25rem;
+	letter-spacing: 0.025em;
+}
+/** Reading text: 14px × .072 = 1.01px. */
+@utility type-body {
+	font-family: var(--font-sans);
+	font-size: 0.875rem;
+	font-weight: 300;
+	line-height: 1.25rem;
+}
+/** Captions and asides: 12px × .088 = 1.06px. */
+@utility type-note {
+	font-family: var(--font-sans);
+	font-size: 0.75rem;
+	font-weight: 400;
+	line-height: 1rem;
+}
+
+/* ── Glass and light ─────────────────────────────────────────────────────────────────── */
+
+/**
+ * A pane of frosted glass: the backdrop blurred, frosted, and soft-lit with a dark color. Always
+ * square-cornered. A pane inside another also casts a faint shadow on it, and is frostier, since it
+ * often lies over text.
+ *
+ * The glass is a pseudo-element behind the content: if the pane itself had `backdrop-filter`, panes
+ * inside it could only blur the pane, not what's behind it. The tint blends with the frost through
+ * `background-blend-mode`, because a `mix-blend-mode` anywhere inside a pane turns its blur off.
+ */
+@utility pane {
+	isolation: isolate;
+	/* So that `absolute` and friends still win. */
+	:where(&) {
+		position: relative;
+	}
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		background:
+			linear-gradient(160deg, var(--pane-tint-from), var(--pane-tint-to)), var(--pane-frost);
+		background-blend-mode: soft-light;
+		backdrop-filter: blur(1.25rem) saturate(1.5);
+	}
+	:where(.pane &) {
+		--pane-frost: var(--pane-frost-nested);
+		box-shadow: 0 0.25rem 1rem var(--pane-shadow);
+	}
+}
+
+/**
+ * A picture as a backlit display set into the glass: a blurred copy of its background glows around
+ * its edges. For an `<img>`, put the same image on a wrapper's background.
+ */
+@utility backlit {
+	isolation: isolate;
+	:where(&) {
+		position: relative;
+	}
+	&::before,
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: inherit;
+		pointer-events: none;
+	}
+	&::before {
+		filter: blur(1rem) saturate(1.4);
+		opacity: 0.6;
+	}
+}
+
+/** A range input drawn as a wire with a mote for its handle. The whole input can be dragged. */
+@utility strand-range {
+	--track: linear-gradient(var(--color-strand) 0 0) center / 100% 1px no-repeat;
+	height: 1.5rem;
+	appearance: none;
+	background: var(--track);
+	cursor: pointer;
+	&::-webkit-slider-thumb {
+		appearance: none;
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--power);
+		box-shadow: 0 0 0.625rem 0.125rem
+			color-mix(in oklab, var(--power-glow) var(--glow-strength), transparent);
+	}
+	&::-moz-range-thumb {
+		width: 6px;
+		height: 6px;
+		border: 0;
+		border-radius: 50%;
+		background: var(--power);
+		box-shadow: 0 0 0.625rem 0.125rem
+			color-mix(in oklab, var(--power-glow) var(--glow-strength), transparent);
+	}
+}

@@ -1,6 +1,6 @@
 import { GDemux, GOutput, GPosition, GRotary, useSignal } from '../react/index.js';
 import { Device } from './Device.js';
-import { fold } from './styles.js';
+import { fold, light } from './styles.js';
 
 const TABS = [
 	{
@@ -39,7 +39,7 @@ export function TabsDevice() {
 						id={`${signal}-panel`}
 						aria-labelledby={`${signal}-tab`}
 						tabIndex={0}
-						className="outline-brand rounded-xs p-1 text-base focus-visible:outline-2"
+						className="strand-focus"
 					>
 						{body}
 					</GOutput>
@@ -58,7 +58,7 @@ function Tabs() {
 			aria="tablist"
 			orientation="horizontal"
 			aria-label="Parts of a circuit"
-			className="border-edge flex border-b"
+			className="flex"
 		>
 			{TABS.map(({ signal, title }) => (
 				<GPosition
@@ -67,11 +67,17 @@ function Tabs() {
 					id={`${signal}-tab`}
 					// Only the current tab's panel is in the page.
 					{...(current === signal && { 'aria-controls': `${signal}-panel` })}
-					className="outline-brand g-on:border-brand g-on:font-bold -mb-px cursor-pointer border-b-2 border-transparent px-3 py-1.5 focus-visible:outline-2"
+					className="group strand-focus type-heading g-on:lit grid cursor-pointer gap-1.5 pt-1 text-start"
 				>
-					{title}
+					<span className="pe-6">{title}</span>
+					{/* One strand under all the tabs, with a mote at the start of each. */}
+					<span aria-hidden="true" className="flex items-center">
+						<span className={light} />
+						<span className="wire group-g-on:wire-on" />
+					</span>
 				</GPosition>
 			))}
+			<span aria-hidden="true" className="wire mb-[2.5px] self-end" />
 		</GRotary>
 	);
 }
