@@ -11,7 +11,7 @@ This guide assumes the [circuit store](circuit-store.md) guide. Terms: a **board
 - **Created during the first render**, not in an effect. Effects don't run when prerendering, so a circuit created in one would leave the static HTML in the wrong state. The initializer runs once, and the same board comes back on every later render.
 - **Starting states only.** Later changes to `wires` and `buses` are ignored, like a form input's `defaultValue`. A new `key` starts over.
 - **No global fallback.** Hooks outside a `<GCircuit>` throw ([`context.ts`](../../src/react/context.ts)). A module-level circuit would be shared by every request a server prerenders, leaking one visitor's state into another's page.
-- **It hosts the overlay**, opened with a key chord unless `overlay={false}`. See [the overlay guide](overlay.md).
+- **It hosts the overlay**, held open by the `/g-overlay` wire, which its key chord toggles, unless `overlay={false}`. See [the overlay guide](overlay.md).
 
 ## Reader hooks: `usePower`, `useSignal`, `useEdge`, `useWire`
 

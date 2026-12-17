@@ -53,10 +53,17 @@ They combine with Tailwind's own variants: `group-g-on:` and `peer-g-on:` follow
 
 ## Seeing the circuit
 
-Press **Alt+Shift+G** (Option+Shift+G on a Mac) on any page built with GElement to draw its circuit over the page: each wire as a line through the elements connected to it, glowing while powered, with its name and signal. Press it again to close it. Its code loads only on the first press, so it costs visitors nothing until then.
+Press **Alt+Shift+G** (Option+Shift+G on a Mac) on any page built with GElement to draw its circuit over the page: each wire as a line through the elements connected to it, glowing while powered, with its name and signal. Press it again to close it. Its code loads only the first time it opens, so it costs visitors nothing until then.
+
+It's held open by a wire, `/g-overlay`, so any switch can open it too. That gives visitors without a keyboard a way in, and the switch shows whether it's open:
+
+```tsx
+<GSwitch wire="/g-overlay">Show the wiring</GSwitch>
+```
 
 ```tsx
 <GCircuit overlay={{ chord: 'Ctrl+Alt+F2' }}>…</GCircuit> // another chord
+<GCircuit overlay={{ wire: 'debug' }}>…</GCircuit>  // another wire
 <GCircuit overlay={false}>…</GCircuit>               // turned off
 ```
 

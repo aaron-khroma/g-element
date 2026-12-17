@@ -132,7 +132,7 @@ A `<g-switch>` on a PHP page and a `<GSwitch>` in React would drive the same kin
 - **Wires** are lines between the bounding boxes of every input, part, and receiver on a wire. Powered wires glow, and the current signal value is printed on the wire.
 - **Virtual parts** float as small chip icons near their first connected element.
 - **Coloring** uses the **spinel** debug role from the brand palette.
-- **Toggling:** the overlay is toggled with a key chord (`Alt+Shift+G`; later also by a spinel debug block). Like the browser's dev tools, it works on any site, production included, and its code loads only on the first press. `overlay={false}` turns it off, and `overlay={{ chord }}` picks another chord.
+- **Toggling:** the overlay is held open by a wire, `g-overlay`, toggled by a key chord (`Alt+Shift+G`) or by any switch on the wire, such as a spinel debug block (`<GSwitch wire="/g-overlay">`). Like the browser's dev tools, it works on any site, production included, and its code loads only the first time it opens. `overlay={false}` turns it off, `overlay={{ chord }}` picks another chord, and `overlay={{ wire }}` another wire.
 
 ## 5. MElement (the land)
 

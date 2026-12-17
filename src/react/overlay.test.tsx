@@ -4,6 +4,7 @@ import type { Circuit } from '../core/index.js';
 import { GCircuit, type GCircuitProps } from './GCircuit.js';
 import { useCircuit } from './hooks.js';
 import { GSwitch } from './parts/switch.js';
+import { GDevice } from './GDevice.js';
 import { GReceiver } from './receiver.js';
 
 // jsdom has no layout, so give each element a box by its id.
@@ -101,6 +102,47 @@ describe('the overlay', () => {
 
 		act(() => void found[0]?.connect('menu', { kind: 'part', label: 'timer' }));
 		await waitFor(() => expect(wire('menu')?.querySelector('[data-chip="timer"]')).not.toBeNull());
+	});
+
+	it('opens and closes with any switch on the /g-overlay wire, sharing its state with the chord', async () => {
+		render(
+			<Page>
+				<GDevice name="intro">
+					<GSwitch wire="/g-overlay">Show the wiring</GSwitch>
+				</GDevice>
+			</Page>,
+		);
+		const button = screen.getByRole('button', { name: 'Show the wiring' });
+
+		fireEvent.click(button);
+		await waitFor(() => expect(wire('menu')).not.toBeNull());
+		expect(button.getAttribute('aria-pressed')).toBe('true');
+
+		// The overlay's own wire is drawn too, through the switch, with the overlay as a chip.
+		expect(wire('g-overlay')?.querySelector('[data-chip="GOverlay"]')).not.toBeNull();
+
+		pressChord();
+		expect(overlay()).toBeNull();
+		expect(button.getAttribute('aria-pressed')).toBe('false');
+
+		pressChord();
+		await waitFor(() => expect(overlay()).not.toBeNull());
+		expect(button.getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it('takes another wire', async () => {
+		render(
+			<Page overlay={{ wire: 'debug' }}>
+				<GSwitch wire="g-overlay">Unrelated</GSwitch>
+				<GSwitch wire="debug">Debug</GSwitch>
+			</Page>,
+		);
+		fireEvent.click(screen.getByRole('button', { name: 'Unrelated' }));
+		await act(() => Promise.resolve());
+		expect(overlay()).toBeNull();
+
+		fireEvent.click(screen.getByRole('button', { name: 'Debug' }));
+		await waitFor(() => expect(overlay()).not.toBeNull());
 	});
 
 	it('takes another chord, and needs exactly its keys', async () => {
