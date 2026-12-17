@@ -5,6 +5,7 @@ The overlay draws the circuit over the page: every wire as a line through the el
 ```tsx
 <GCircuit>…</GCircuit>                               // on, with Alt+Shift+G
 <GCircuit overlay={{ chord: 'Ctrl+Alt+F2' }}>…</GCircuit> // another chord
+<GCircuit overlay={{ wire: 'debug' }}>…</GCircuit>  // another wire
 <GCircuit overlay={false}>…</GCircuit>               // off: no listener at all
 ```
 
@@ -30,13 +31,23 @@ const GOverlay = lazy(async () => {
 });
 ```
 
-`tsc` leaves `import()` as it is in `dist/react/overlay.js`. When an app is built, its bundler (Vite, webpack, Next.js, …) sees a dynamic import and [puts the module in a chunk of its own](https://vite.dev/guide/features#dynamic-import), fetched only when the code runs. `lazy` runs it the first time `<GOverlay />` renders, which is the first time someone presses the chord; until it arrives, the [`<Suspense>`](https://react.dev/reference/react/Suspense) boundary around it renders nothing. Built with Vite, the overlay's chunk is about 3 KB, and the main bundle keeps only the chord listener.
+`tsc` leaves `import()` as it is in `dist/react/overlay.js`. When an app is built, its bundler (Vite, webpack, Next.js, …) sees a dynamic import and [puts the module in a chunk of its own](https://vite.dev/guide/features#dynamic-import), fetched only when the code runs. `lazy` runs it the first time `<GOverlay />` renders, which is the first time the overlay opens; until it arrives, the [`<Suspense>`](https://react.dev/reference/react/Suspense) boundary around it renders nothing. Built with Vite, the overlay's chunk is about 3 KB, and the main bundle keeps only the chord listener.
 
 The boundary matters even with nothing to show. Without one, the suspension would reach the root, and React would hold back every update to the page until the chunk arrived. [`overlay-loading.test.tsx`](../../src/react/overlay-loading.test.tsx) holds the import open and checks that a click still works meanwhile.
 
 `lazy` wants a module whose default export is the component, so the loader returns `{ default: GOverlay }` from the named export.
 
 Nothing about the overlay reaches a prerender. The chord listener is added in an effect, which never runs on the server, and the overlay starts closed, so the server HTML is the same with it on or off (a test in [`prerender.test.tsx`](../../src/react/prerender.test.tsx) checks this).
+
+## The overlay's wire
+
+Whether the overlay is open is the power on a wire, `g-overlay`, from the root of the circuit. The chord toggles it like any latching switch, and [`OverlayToggle`](../../src/react/overlay.tsx) shows the overlay while it reads powered. Being a wire, it gets everything a wire has for free:
+
+- **Any switch opens it.** `<GSwitch wire="/g-overlay">`, from any device (the leading `/` names it from the root), gives visitors without a keyboard a way in. The Storybook's demo page turns its printed shortcut into one.
+- **Switches show its state.** The switch reads pressed, and its `g-on:` styles apply, whether it or the chord opened the overlay.
+- **It draws itself.** The overlay connects to the wire as a receiver labeled `GOverlay`, so while it's open, the wire shows the switches that open it, with the overlay as a chip.
+
+The `g-` prefix, like `data-g-power`'s, keeps it from meeting an app's own wire named `overlay`. An app that has a `g-overlay` wire already can pick another with `overlay={{ wire }}`.
 
 ## The chord
 
@@ -90,5 +101,7 @@ A wire with no visible element returns `null` and isn't drawn.
 | `opens with the chord, drawing each wire…` (overlay.test)    | the whole path: chord, lazy load, measure, draw       |
 | `redraws when a wire changes`                                | the probes are attached                               |
 | `leaves the chord to the page when the page claims it first` | `defaultPrevented`, and the `preventDefault` it calls |
+| `opens and closes with any switch on the /g-overlay wire…`   | the wire: a switch and the chord share one state      |
+| `takes another wire`                                         | `overlay={{ wire }}`                                  |
 
 Powered wires are solid and glow (a `drop-shadow` filter in `currentColor`); unpowered ones are dotted. Either way they're 1px wide, with a light at each element that's filled while powered. Dots and lines are placed on whole pixels, so they stay sharp. Labels are drawn with a halo in [`Canvas`](https://developer.mozilla.org/en-US/docs/Web/CSS/system-color), the page's background system color, using `paint-order: stroke`, so they read on light and dark pages alike.

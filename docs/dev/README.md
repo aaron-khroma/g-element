@@ -30,7 +30,7 @@ g-element/
 │   ├── react/                React components and hooks over the circuit store
 │   │   ├── index.ts          Everything public from the React layer
 │   │   ├── GCircuit.tsx      Provides one circuit per tree, built from its schematic
-│   │   ├── overlay.tsx       Opens the overlay with a key chord, loading it on the first press
+│   │   ├── overlay.tsx       Opens the overlay from its wire and key chord, loading it the first time
 │   │   ├── context.ts        The board and device contexts; useBoard requires a <GCircuit>
 │   │   ├── GDevice.tsx       Devices: bundled wires with their own schematic
 │   │   ├── hooks.ts          usePower, useSignal, useEdge, useWire, useCircuit
@@ -85,7 +85,7 @@ What other projects can import is decided in `package.json`, not by which files 
 
 ### The overlay: `src/overlay/`, `src/react/overlay.tsx`
 
-Draws the circuit over the page, opened by anyone with a key chord. Concepts: code splitting with `React.lazy`, dynamic `import()`, and `<Suspense>`; `KeyboardEvent.code` versus `key`; portals; `getBoundingClientRect()` and fixed positioning; batching measurements into one animation frame; capturing events that don't bubble; and SVG drawing.
+Draws the circuit over the page, opened by anyone with a key chord or a switch on its wire. Concepts: code splitting with `React.lazy`, dynamic `import()`, and `<Suspense>`; `KeyboardEvent.code` versus `key`; portals; `getBoundingClientRect()` and fixed positioning; batching measurements into one animation frame; capturing events that don't bubble; and SVG drawing.
 Guide: [The overlay](overlay.md)
 
 ### The demo devices: `src/demo/`, `stories/`

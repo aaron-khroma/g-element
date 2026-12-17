@@ -9,7 +9,7 @@ import {
 import { createScrollLock } from './configs/noscroll.js';
 import { BoardContext, type Board } from './context.js';
 import { createMedia, resolveBreakpoints } from './media.js';
-import { DEFAULT_CHORD, OverlayToggle, type OverlayOptions } from './overlay.js';
+import { DEFAULT_CHORD, DEFAULT_WIRE, OverlayToggle, type OverlayOptions } from './overlay.js';
 
 export interface GCircuitProps {
 	/** Wires' starting states: `{ menu: { powered: true }, theme: { powered: true, signal: 'auto' } }`. */
@@ -20,8 +20,9 @@ export interface GCircuitProps {
 	readonly breakpoints?: Breakpoints;
 	/**
 	 * The overlay that draws the circuit over the page, opened with a key chord (`Alt+Shift+G`) on
-	 * any page, production included. Its code loads on the first press. `false` turns it off, for
-	 * apps that keep their wiring private or use the chord for something else.
+	 * any page, production included, or by any switch on its wire (`/g-overlay`). Its code loads the
+	 * first time it opens. `false` turns it off, for apps that keep their wiring private or use the
+	 * chord for something else.
 	 */
 	readonly overlay?: boolean | OverlayOptions;
 	readonly children?: ReactNode;
@@ -54,7 +55,10 @@ export function GCircuit({
 		<BoardContext value={board}>
 			{children}
 			{overlay !== false && (
-				<OverlayToggle chord={(overlay === true ? undefined : overlay.chord) ?? DEFAULT_CHORD} />
+				<OverlayToggle
+					chord={(overlay === true ? undefined : overlay.chord) ?? DEFAULT_CHORD}
+					wire={(overlay === true ? undefined : overlay.wire) ?? DEFAULT_WIRE}
+				/>
 			)}
 		</BoardContext>
 	);

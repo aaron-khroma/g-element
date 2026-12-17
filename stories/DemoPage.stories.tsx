@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { GCircuit } from '@styleeyes/g-element';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import { DeviceGrid } from './DeviceGrid.js';
 
 /**
@@ -79,12 +79,22 @@ export const Columns8: Story = atColumns(8);
 export const Columns6: Story = atColumns(6);
 export const Columns4: Story = atColumns(4);
 
-/** The overlay, opened with its key chord: every wire on the page, and what it connects. */
+/** The overlay: every wire on the page, and what it connects. The chord opens it, and so does the
+ * shortcut in the intro, which is a switch on the overlay's wire. */
 export const Wiring: Story = {
-	play: async () => {
+	play: async ({ canvas, userEvent }) => {
+		const shortcut = canvas.getByRole('button', { name: 'Alt + Shift + G' });
+		const drawn = () => document.querySelector('[data-g-overlay] [data-wire="toggle/lamp"]');
+
+		await userEvent.click(shortcut);
+		await waitFor(() => expect(drawn()).not.toBeNull());
+		await expect(shortcut).toHaveAttribute('aria-pressed', 'true');
+
 		await userEvent.keyboard('{Alt>}{Shift>}[KeyG]{/Shift}{/Alt}');
-		await waitFor(() =>
-			expect(document.querySelector('[data-g-overlay] [data-wire="toggle/lamp"]')).not.toBeNull(),
-		);
+		await waitFor(() => expect(drawn()).toBeNull());
+		await expect(shortcut).toHaveAttribute('aria-pressed', 'false');
+
+		await userEvent.keyboard('{Alt>}{Shift>}[KeyG]{/Shift}{/Alt}');
+		await waitFor(() => expect(drawn()).not.toBeNull());
 	},
 };

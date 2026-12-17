@@ -1,19 +1,45 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react';
+import { resolveWirePath } from '../core/index.js';
 import { matchesChord, parseChord } from '../overlay/chord.js';
+import { useCircuit, usePower } from './hooks.js';
 
-/** Options for the overlay `<GCircuit>` opens with a key chord. */
+/** Options for the overlay `<GCircuit>` opens with a key chord or a switch on its wire. */
 export interface OverlayOptions {
 	/** The chord that opens and closes it, such as `Alt+Shift+G` (the default) or `Ctrl+Alt+F2`. */
 	readonly chord?: string;
+	/**
+	 * The wire that holds it open, named from the root (`g-overlay` by default). Any switch can drive
+	 * it, such as `<GSwitch wire="/g-overlay">` for visitors without a keyboard.
+	 */
+	readonly wire?: string;
 }
 
 export const DEFAULT_CHORD = 'Alt+Shift+G';
+export const DEFAULT_WIRE = 'g-overlay';
 
-/** Listens for the chord and shows the overlay while it's toggled open. */
-export function OverlayToggle({ chord }: { readonly chord: string }): ReactNode {
-	// Parsed while rendering, so a chord that can't be read throws where `<GCircuit>` renders.
+/**
+ * Shows the overlay while its wire is powered, and toggles the wire with the chord. Being a wire, it
+ * opens from any switch on it too, and those switches show whether it's open.
+ */
+export function OverlayToggle({
+	chord,
+	wire,
+}: {
+	readonly chord: string;
+	readonly wire: string;
+}): ReactNode {
+	// Parsed while rendering, so a chord or wire name that can't be read throws where `<GCircuit>`
+	// renders. `<GCircuit>` sits outside every device, so the wire's name is its path.
 	const parsed = useMemo(() => parseChord(chord), [chord]);
-	const [open, setOpen] = useState(false);
+	const wirePath = resolveWirePath(wire);
+	const circuit = useCircuit();
+	const open = usePower(wirePath);
+
+	// The overlay is the wire's receiver, drawn as a chip beside the switches that open it.
+	useEffect(
+		() => circuit.connect(wirePath, { kind: 'receiver', label: 'GOverlay' }),
+		[circuit, wirePath],
+	);
 
 	useEffect(() => {
 		const toggle = (event: KeyboardEvent) => {
@@ -24,12 +50,12 @@ export function OverlayToggle({ chord }: { readonly chord: string }): ReactNode 
 
 			// Keep a focused field from also typing the character the keys make.
 			event.preventDefault();
-			setOpen((wasOpen) => !wasOpen);
+			circuit.toggle(wirePath);
 		};
 
 		window.addEventListener('keydown', toggle);
 		return () => window.removeEventListener('keydown', toggle);
-	}, [parsed]);
+	}, [circuit, parsed, wirePath]);
 
 	return open && <LoadedOverlay />;
 }

@@ -16,7 +16,7 @@ vi.mock('../overlay/GOverlay.js', async (importOriginal) => {
 	return importOriginal();
 });
 
-it('loads the overlay’s code on the first press, while the page keeps working', async () => {
+it('loads the overlay’s code the first time it opens, while the page keeps working', async () => {
 	const errors = vi.spyOn(console, 'error');
 	render(
 		<GCircuit>
