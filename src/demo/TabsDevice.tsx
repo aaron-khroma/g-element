@@ -67,7 +67,7 @@ function Tabs() {
 					id={`${signal}-tab`}
 					// Only the current tab's panel is in the page.
 					{...(current === signal && { 'aria-controls': `${signal}-panel` })}
-					className="group strand-focus type-heading g-on:lit grid cursor-pointer gap-1.5 pt-1 text-start"
+					className="group strand-focus unlit type-heading g-on:lit grid cursor-pointer gap-1.5 pt-1 text-start"
 				>
 					<span className="pe-6">{title}</span>
 					{/* One strand under all the tabs, with a mote at the start of each. */}

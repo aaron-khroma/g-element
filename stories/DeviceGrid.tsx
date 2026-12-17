@@ -46,10 +46,13 @@ export const DEVICES: readonly Placed[] = [
 	{ name: 'alert',      content: <AlertDevice />,      layouts: { 12: [9, 10, 4, 2], 10: [6, 14, 5, 2],  8: [5, 18, 4, 2],  6: [1, 25, 6, 2],  4: [1, 28, 4, 2] } },
 ];
 
-/** The demo page: every device, on Gridiv's grid of square cells. */
+/**
+ * The demo page: every device, on Gridiv's grid of square cells. The space above and below is
+ * wider than the gaps between devices, to mark where the page starts and ends.
+ */
 export function DeviceGrid() {
 	return (
-		<div className="device-grid-box">
+		<div className="device-grid-box py-8">
 			<div className="device-grid">
 				{DEVICES.map(({ name, content, layouts }) => (
 					<div key={name} data-device={name} style={places(layouts)}>

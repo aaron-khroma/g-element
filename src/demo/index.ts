@@ -8,8 +8,8 @@
  *
  * - A `<GCircuit>` around them, and Tailwind CSS 4 with GElement's plugin.
  * - A Tailwind `@source` that includes this folder, since Tailwind doesn't scan `node_modules`.
- * - The strand-type design's utilities: `strand`, `wire`, `mote` (and their `-on` states), `lit`,
- *   `divider`, `strand-focus`, `icon`, `pane`, the `type-*` text styles, and `power-alert`,
+ * - The strand-type design's utilities: `strand`, `wire`, `mote` (and their `-on` states), `unlit`,
+ *   `lit`, `divider`, `strand-focus`, `icon`, `pane`, the `type-*` text styles, and `power-alert`,
  *   `power-admin`, and `power-debug`. The Storybook's `stories/strand.css` has a copy of them.
  * - These theme colors: `upon` and `upon-muted`; `neutral-950`; and the steps `200` and `400` of
  *   `sapphire`, `spinel`, and `amber`.

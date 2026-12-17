@@ -6,14 +6,14 @@
 
 /** A button outlined with a strand, which lights up while it's on. Pair it with `Mote` or an icon. */
 export const button =
-	'group strand strand-focus type-label g-on:strand-on flex cursor-pointer items-center gap-2 px-3 py-1';
+	'group strand strand-focus unlit type-label g-on:strand-on g-on:lit flex cursor-pointer items-center gap-2 px-3 py-1';
 
 /** The light in a `button`: it's filled while the button is on. */
 export const light = 'mote group-g-on:mote-on';
 
 /** A button across the top of something it expands, with a chevron that turns while it's on. */
 export const bar =
-	'group strand-focus g-on:lit type-heading flex w-full cursor-pointer items-center justify-between gap-2 py-1.5 text-start transition-colors duration-200 motion-reduce:transition-none';
+	'group strand-focus unlit g-on:lit type-heading flex w-full cursor-pointer items-center justify-between gap-2 py-1.5 text-start transition-colors duration-200 motion-reduce:transition-none';
 
 /**
  * A `GDemux fit="height"` box that opens and closes around its outputs. They share one cell, and each

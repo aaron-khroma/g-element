@@ -68,7 +68,7 @@ function Menu() {
 					role="menuitem"
 					{...itemProps(index)}
 					onClick={() => choose(action)}
-					className="group/item focus:lit hover:lit flex cursor-pointer items-center gap-2 px-2 py-1.5 text-start outline-none"
+					className="group/item unlit focus:lit hover:lit flex cursor-pointer items-center gap-2 px-2 py-1.5 text-start outline-none"
 				>
 					<span aria-hidden="true" className="mote group-focus/item:mote-on" />
 					{action}

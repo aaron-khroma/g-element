@@ -7,8 +7,10 @@ export function IntroDevice() {
 			</h2>
 			<p>
 				Every box is a GElement device: switches, wires, and the parts they power. Press{' '}
-				<kbd className="strand type-note px-1.5 py-0.5 whitespace-nowrap">Alt + Shift + G</kbd> to
-				see the wiring.
+				<kbd className="strand border-strand type-note px-1.5 py-0.5 whitespace-nowrap">
+					Alt + Shift + G
+				</kbd>{' '}
+				to see the wiring.
 			</p>
 		</header>
 	);

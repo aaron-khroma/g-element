@@ -5,7 +5,10 @@
  */
 
 :root {
-	/* What power looks like. `power-alert` and friends change it for an element and its children. */
+	/* What power looks like, and the darker shade of it that unpowered things wait in. `power-alert`
+	   and friends change both for an element and its children. */
+	--unpowered: var(--color-brand-unlit);
+	--unpowered-text: var(--color-brand-unlit-text);
 	--power: var(--color-brand-lit);
 	--power-text: var(--color-brand-lit-text);
 	--power-glow: var(--color-brand);
@@ -43,7 +46,7 @@
 	border-width: 1px;
 	border-style: solid;
 	:where(&) {
-		border-color: var(--color-strand);
+		border-color: var(--unpowered);
 	}
 	transition:
 		color 200ms,
@@ -67,7 +70,7 @@
 /** Disabled: 1px dashes, 1px apart, in the unpowered color. Drawn as backgrounds, because how
     `border-style: dotted` spaces its dots is up to each browser. */
 @utility strand-off {
-	--dash: var(--color-strand) 0 1px, transparent 1px 2px;
+	--dash: var(--unpowered) 0 1px, transparent 1px 2px;
 	border-color: transparent;
 	box-shadow: none;
 	background-image:
@@ -89,7 +92,7 @@
 	height: 1px;
 	flex: 1 1 0;
 	:where(&) {
-		background-color: var(--color-strand);
+		background-color: var(--unpowered);
 	}
 	transition:
 		background-color 200ms,
@@ -105,10 +108,10 @@
 }
 
 @utility wire-off {
-	background: repeating-linear-gradient(90deg, var(--color-strand) 0 1px, transparent 1px 2px);
+	background: repeating-linear-gradient(90deg, var(--unpowered) 0 1px, transparent 1px 2px);
 }
 
-/** A dotted line along the top, between one text and the next. */
+/** A dotted line along the top, between one text and the next. It's never powered, so it's neutral. */
 @utility divider {
 	background: repeating-linear-gradient(90deg, var(--color-strand) 0 1px, transparent 1px 2px) top /
 		100% 1px no-repeat;
@@ -124,7 +127,7 @@
 	border-style: solid;
 	border-radius: 50%;
 	:where(&) {
-		border-color: var(--color-strand);
+		border-color: var(--unpowered);
 	}
 	transition:
 		background-color 200ms,
@@ -141,6 +144,13 @@
 	background-color: var(--power);
 	box-shadow: 0 0 0.625rem 0.125rem
 		color-mix(in oklab, var(--power-glow) var(--glow-strength), transparent);
+}
+
+/** Text that can be pressed or powered, and isn't yet: a darker shade of the color it lights up in. */
+@utility unlit {
+	:where(&) {
+		color: var(--unpowered-text);
+	}
 }
 
 /** Powered text (and icons, which draw in the text's color). */
@@ -171,16 +181,22 @@
 
 /** Power in another role's color. */
 @utility power-alert {
+	--unpowered: var(--color-alert-unlit);
+	--unpowered-text: var(--color-alert-unlit-text);
 	--power: var(--color-alert-lit);
 	--power-text: var(--color-alert-lit-text);
 	--power-glow: var(--color-alert);
 }
 @utility power-admin {
+	--unpowered: var(--color-admin-unlit);
+	--unpowered-text: var(--color-admin-unlit-text);
 	--power: var(--color-admin-lit);
 	--power-text: var(--color-admin-lit-text);
 	--power-glow: var(--color-admin);
 }
 @utility power-debug {
+	--unpowered: var(--color-debug-unlit);
+	--unpowered-text: var(--color-debug-unlit-text);
 	--power: var(--color-debug-lit);
 	--power-text: var(--color-debug-lit-text);
 	--power-glow: var(--color-debug);
@@ -261,7 +277,7 @@
 		background:
 			linear-gradient(160deg, var(--pane-tint-from), var(--pane-tint-to)), var(--pane-frost);
 		background-blend-mode: soft-light;
-		backdrop-filter: blur(1.25rem) saturate(1.5);
+		backdrop-filter: blur(0.75rem) saturate(1.5);
 	}
 	:where(.pane &) {
 		--pane-frost: var(--pane-frost-nested);
@@ -295,7 +311,7 @@
 
 /** A range input drawn as a wire with a mote for its handle. The whole input can be dragged. */
 @utility strand-range {
-	--track: linear-gradient(var(--color-strand) 0 0) center / 100% 1px no-repeat;
+	--track: linear-gradient(var(--unpowered) 0 0) center / 100% 1px no-repeat;
 	height: 1.5rem;
 	appearance: none;
 	background: var(--track);

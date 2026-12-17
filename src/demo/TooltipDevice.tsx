@@ -18,7 +18,7 @@ export function TooltipDevice() {
 					aria="none"
 					dismiss
 					aria-describedby="hold-tip"
-					className="lit strand-focus cursor-help underline underline-offset-4"
+					className="unlit g-on:lit strand-focus cursor-help underline underline-offset-4"
 				>
 					sample-and-hold
 				</GSwitch>

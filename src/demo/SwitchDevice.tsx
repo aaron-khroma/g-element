@@ -27,7 +27,7 @@ export function SwitchDevice() {
 function Readout() {
 	const on = usePower('motor');
 	return (
-		<span aria-hidden="true" className={on ? 'lit' : ''}>
+		<span aria-hidden="true" className={on ? 'lit' : 'unlit'}>
 			{on ? 'on' : 'off'}
 		</span>
 	);
