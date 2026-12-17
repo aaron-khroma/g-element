@@ -8,9 +8,11 @@
  *
  * - A `<GCircuit>` around them, and Tailwind CSS 4 with GElement's plugin.
  * - A Tailwind `@source` that includes this folder, since Tailwind doesn't scan `node_modules`.
- * - These theme variables: the colors `surface`, `upon`, `upon-muted`, `edge`, `alert`, and `brand`
- *   (with steps `300`, `500`, `950`, and `brand-upon`); the steps `200`–`500` of `sapphire`,
- *   `spinel`, and `amber`; `neutral-950`; and the font `brand`.
+ * - The strand-type design's utilities: `strand`, `wire`, `mote` (and their `-on` states), `unlit`,
+ *   `lit`, `divider`, `strand-focus`, `icon`, `pane`, the `type-*` text styles, and `power-alert`,
+ *   `power-admin`, and `power-debug`. The Storybook's `stories/strand.css` has a copy of them.
+ * - These theme colors: `upon` and `upon-muted`; `neutral-950`; and the steps `200` and `400` of
+ *   `sapphire`, `spinel`, and `amber`.
  */
 export { AccordionDevice } from './AccordionDevice.js';
 export { AlertDevice } from './AlertDevice.js';

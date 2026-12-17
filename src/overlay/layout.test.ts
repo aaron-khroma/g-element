@@ -1,4 +1,4 @@
-import { CHIP_GAP, CHIP_HEIGHT, halfway, layoutWire, type Placed } from './layout.js';
+import { CHIP_GAP, CHIP_HEIGHT, halfway, layoutWire, outline, type Placed } from './layout.js';
 
 function box(left: number, top: number, width = 20, height = 10) {
 	return { left, top, width, height };
@@ -73,5 +73,21 @@ describe('halfway along a line', () => {
 				{ x: 4, y: 2 },
 			]),
 		).toEqual({ x: 4, y: 2 });
+	});
+});
+
+describe('outline', () => {
+	it('leaves a 1px gap around the element, then a 1px line', () => {
+		// The line is centered on its path, so this one covers the pixels from 1 to 2 outside the box.
+		expect(outline(box(10, 20, 100, 40))).toEqual({ left: 8.5, top: 18.5, width: 103, height: 43 });
+	});
+
+	it('lands on whole pixels when the element doesn’t', () => {
+		expect(outline(box(10.4, 20.6, 100.2, 40))).toEqual({
+			left: 8.5,
+			top: 19.5,
+			width: 104,
+			height: 43,
+		});
 	});
 });

@@ -1,5 +1,5 @@
 import { GDemux, GOutput, GSwitch } from '../react/index.js';
-import { Chevron } from './Chevron.js';
+import { Chevron } from './icons.js';
 import { Device } from './Device.js';
 import { bar, fold } from './styles.js';
 

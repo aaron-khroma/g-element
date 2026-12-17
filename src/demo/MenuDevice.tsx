@@ -1,6 +1,7 @@
 import { GDemux, GOutput, GSwitch, useCircuit, useGSwitchboard } from '../react/index.js';
-import { Chevron } from './Chevron.js';
+import { Chevron } from './icons.js';
 import { Device } from './Device.js';
+import { button } from './styles.js';
 
 const NAME = 'menu';
 const ACTIONS = ['Duplicate', 'Rename', 'Archive'];
@@ -20,7 +21,7 @@ export function MenuDevice() {
 					noscroll="max-md"
 					id="menu-button"
 					aria-haspopup="menu"
-					className="group border-edge outline-brand g-on:border-brand flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+					className={button}
 				>
 					Actions
 					<Chevron />
@@ -29,7 +30,7 @@ export function MenuDevice() {
 					wire="done"
 					role="status"
 					fallback="Nothing yet"
-					className="text-upon-muted grid justify-items-end *:[grid-area:1/1] *:opacity-0 *:transition-opacity *:duration-200 *:g-on:opacity-100 motion-reduce:*:transition-none"
+					className="type-label grid justify-items-end *:[grid-area:1/1] *:opacity-0 *:transition-opacity *:duration-200 *:g-on:opacity-100 motion-reduce:*:transition-none"
 				/>
 				<GDemux wire="actions" id="menu-popup" className="absolute start-0 top-full z-20 pt-1">
 					<GOutput className="g-on:translate-y-0 g-on:opacity-100 -translate-y-2 opacity-0 transition duration-200 motion-reduce:transition-none">
@@ -58,7 +59,7 @@ function Menu() {
 			{...groupProps}
 			role="menu"
 			aria-labelledby="menu-button"
-			className="border-edge bg-surface flex w-40 flex-col rounded-sm border py-1 shadow-lg"
+			className="pane strand strand-on type-label flex w-40 flex-col p-1"
 		>
 			{ACTIONS.map((action, index) => (
 				<button
@@ -67,8 +68,9 @@ function Menu() {
 					role="menuitem"
 					{...itemProps(index)}
 					onClick={() => choose(action)}
-					className="focus:bg-brand focus:text-brand-950 hover:bg-brand hover:text-brand-950 cursor-pointer px-3 py-1.5 text-start outline-none"
+					className="group/item unlit focus:lit hover:lit flex cursor-pointer items-center gap-2 px-2 py-1.5 text-start outline-none"
 				>
+					<span aria-hidden="true" className="mote group-focus/item:mote-on" />
 					{action}
 				</button>
 			))}

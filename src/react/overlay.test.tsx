@@ -62,8 +62,10 @@ describe('the overlay', () => {
 		pressChord();
 		await waitFor(() => expect(wire('menu')).not.toBeNull());
 
-		// The button's center, then the nav's.
-		expect(wire('menu')?.querySelector('polyline')?.getAttribute('points')).toBe('20,10 100,120');
+		// The button's center, then the nav's, each in the middle of its pixel.
+		expect(wire('menu')?.querySelector('polyline')?.getAttribute('points')).toBe(
+			'20.5,10.5 100.5,120.5',
+		);
 		expect(wire('menu')?.getAttribute('data-powered')).toBe('off');
 		expect(wire('theme')?.getAttribute('data-powered')).toBe('on');
 		expect(wire('theme')?.textContent).toBe('theme: dark');

@@ -85,6 +85,24 @@ export function layoutWire(
 	};
 }
 
+/** How far the dotted outline's line is from the element it surrounds: a 1px gap, then half the line. */
+const OUTLINE_OFFSET = 1.5;
+
+/**
+ * Where to draw a 1px line around a box, with 1px of space between them. An SVG line is centered on its
+ * path, so whole-pixel edges put the line exactly on a row of pixels.
+ */
+export function outline(box: Box): Box {
+	const left = Math.round(box.left);
+	const top = Math.round(box.top);
+	return {
+		left: left - OUTLINE_OFFSET,
+		top: top - OUTLINE_OFFSET,
+		width: Math.round(box.left + box.width) - left + 2 * OUTLINE_OFFSET,
+		height: Math.round(box.top + box.height) - top + 2 * OUTLINE_OFFSET,
+	};
+}
+
 function center(box: Box): Point {
 	return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }

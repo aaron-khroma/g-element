@@ -18,7 +18,8 @@ The tests need Playwright's browser once: `npx playwright install chromium-headl
 | [`stories/Devices.stories.tsx`](../../stories/Devices.stories.tsx)   | Each device alone, with a `play` function that works it                  |
 | [`stories/DemoPage.stories.tsx`](../../stories/DemoPage.stories.tsx) | All of them on one page, at each column count, and with the overlay open |
 | [`stories/DeviceGrid.tsx`](../../stories/DeviceGrid.tsx)             | That page: an intro box and the devices, placed on Gridiv's grid         |
-| [`stories/theme.css`](../../stories/theme.css)                       | Tailwind, GElement's variants, and the Style Eyes site's look            |
+| [`stories/theme.css`](../../stories/theme.css)                       | Tailwind, GElement's variants, and the Style Eyes site's colors          |
+| [`stories/strand.css`](../../stories/strand.css)                     | The design the devices are drawn in, copied from the Style Eyes site     |
 
 The stories live outside `src/`, so they're in neither the build nor the npm package. They import `@styleeyes/g-element` and `@styleeyes/g-element/demo` by name, as an app would, and an alias points those at the source: in [`.storybook/main.ts`](../../.storybook/main.ts) for Vite, and in `tsconfig.json`'s `paths` for TypeScript. Tailwind's `@plugin` follows Vite's alias too.
 
@@ -71,11 +72,11 @@ The devices are showcase code, not API: they can change in any release. Each fil
   @source '../../g-element/src/demo';
   ```
 
-- The theme's colors and font, under the names the devices use. [`src/demo/index.ts`](../../src/demo/index.ts) lists them, and [`stories/theme.css`](../../stories/theme.css) defines them for the Storybook.
+- The design the devices are drawn in, _strand-type_: one-pixel lines, indicator lights, and frosted glass. The devices only name its utilities (`strand`, `mote`, `pane`, …), and the page defines them, so a site can retune the look without a release of GElement. The Style Eyes site owns the design; [`stories/strand.css`](../../stories/strand.css) is a copy of it, and [`src/demo/index.ts`](../../src/demo/index.ts) lists every name the devices use.
 
 ## Adding a device
 
-1. Write `src/demo/<Name>Device.tsx` around [`Device`](../../src/demo/Device.tsx), which gives it a label and its own wires, and export it from [`src/demo/index.ts`](../../src/demo/index.ts). Add any new theme names to that file's list.
+1. Write `src/demo/<Name>Device.tsx` around [`Device`](../../src/demo/Device.tsx), which gives it a label and its own wires, and export it from [`src/demo/index.ts`](../../src/demo/index.ts). Draw it with the strand utilities, and add any new names to that file's list.
 2. Add a story with a `play` function to `Devices.stories.tsx`. Its `cells` parameter is the device's size.
 3. Give it a place at all five column counts in [`DeviceGrid.tsx`](../../stories/DeviceGrid.tsx). The `Columns…` stories check that it fits its cells.
 4. Give every transition a `motion-reduce:` counterpart.

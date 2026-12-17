@@ -1,12 +1,19 @@
-/** Classes the devices share. Each shows its wire's state through GElement's `g-*` variants. */
+/**
+ * Classes the devices share. They're drawn in the Style Eyes site's strand-type design, whose utilities
+ * (`strand`, `mote`, `lit`, …) come from the page. Each shows its wire's state through GElement's
+ * `g-*` variants.
+ */
 
-const focus = 'outline-brand focus-visible:outline-2 focus-visible:outline-offset-2 cursor-pointer';
+/** A button outlined with a strand, which lights up while it's on. Pair it with `Mote` or an icon. */
+export const button =
+	'group strand strand-focus unlit type-label g-on:strand-on g-on:lit flex cursor-pointer items-center gap-2 px-3 py-1';
 
-/** A pill button that fills with the brand color while it's on. */
-export const pill = `${focus} border-edge g-on:border-brand g-on:bg-brand g-on:text-brand-950 rounded-full border px-3 py-1 transition-colors duration-200 motion-reduce:transition-none`;
+/** The light in a `button`: it's filled while the button is on. */
+export const light = 'mote group-g-on:mote-on';
 
 /** A button across the top of something it expands, with a chevron that turns while it's on. */
-export const bar = `${focus} group flex w-full items-center justify-between gap-2 py-1.5 text-start font-bold`;
+export const bar =
+	'group strand-focus unlit g-on:lit type-heading flex w-full cursor-pointer items-center justify-between gap-2 py-1.5 text-start transition-colors duration-200 motion-reduce:transition-none';
 
 /**
  * A `GDemux fit="height"` box that opens and closes around its outputs. They share one cell, and each
